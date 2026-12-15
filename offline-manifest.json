@@ -1,10 +1,10 @@
 {
-  "version": "f91c5077216b",
-  "totalBytes": 31961718,
+  "version": "c42daa61081d",
+  "totalBytes": 31963079,
   "files": [
     {
       "url": "./",
-      "bytes": 17661
+      "bytes": 18298
     },
     {
       "url": "./apple-touch-icon-precomposed.png",
@@ -536,11 +536,11 @@
     },
     {
       "url": "./index.html",
-      "bytes": 17661
+      "bytes": 18298
     },
     {
       "url": "./main.dart.js.enc",
-      "bytes": 6731387
+      "bytes": 6731474
     },
     {
       "url": "./manifest.json",

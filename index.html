@@ -55,6 +55,25 @@
       padding-left: env(safe-area-inset-left, 0px);
     }
 
+
+    /* Invisible fixed top edge. iOS 26+ WebKit samples the top fixed layer
+       to colour the opaque status bar; background-clip keeps it unpainted. */
+    #mellary-top-edge {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 11px;
+      z-index: 2147483647;
+      pointer-events: none;
+      -webkit-user-select: none;
+      user-select: none;
+      background-color: #FFFFFF;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
     #mellary-gate {
       position: fixed;
       inset: 0;
@@ -217,6 +236,9 @@
     }
 
     @media (prefers-color-scheme: dark) {
+      #mellary-top-edge {
+        background-color: #000000;
+      }
       html, body {
         background-color: #000000;
       }
@@ -262,6 +284,7 @@
 </head>
 <body>
   <div id="mellary-safe-area-probe" aria-hidden="true"></div>
+  <div id="mellary-top-edge" aria-hidden="true"></div>
 
   <div id="mellary-gate">
     <form id="gate-form" class="gate-card" novalidate>
@@ -285,7 +308,7 @@
 
   <script>
     (function () {
-      var CONFIG = {"salt":"FWzA7PQFjAn7QPVdAP2Yjw==","iv":"s3Tjz1x/122aftQL","iterations":310000,"version":"6b2dcf4cff3c"};
+      var CONFIG = {"salt":"8XETixVhAlD0n/qcSkk05Q==","iv":"7Bqz5y1/87XqVn60","iterations":310000,"version":"89b71d421199"};
       var PASS_KEY = 'mellary.private.passphrase';
       var UNLOCKED_PREFIX = 'mellary-unlocked-';
       var SW_RELOAD_KEY = 'mellary.private.swReload';
