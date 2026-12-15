@@ -1,10 +1,10 @@
 {
-  "version": "5a923b631a68",
-  "totalBytes": 31957840,
+  "version": "f91c5077216b",
+  "totalBytes": 31961718,
   "files": [
     {
       "url": "./",
-      "bytes": 17490
+      "bytes": 17661
     },
     {
       "url": "./apple-touch-icon-precomposed.png",
@@ -440,7 +440,7 @@
     },
     {
       "url": "./assets/fonts/MaterialIcons-Regular.otf",
-      "bytes": 48256
+      "bytes": 48540
     },
     {
       "url": "./assets/fonts/fallback/Roboto-Regular.ttf",
@@ -536,11 +536,11 @@
     },
     {
       "url": "./index.html",
-      "bytes": 17490
+      "bytes": 17661
     },
     {
       "url": "./main.dart.js.enc",
-      "bytes": 6728135
+      "bytes": 6731387
     },
     {
       "url": "./manifest.json",

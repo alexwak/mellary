@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'mellary-offline-';
 const MANIFEST_URL = './offline-manifest.json';
-const APP_SHELL_NETWORK_TIMEOUT_MS = 2500;
+const APP_SHELL_NETWORK_TIMEOUT_MS = 8000;
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
@@ -153,7 +153,8 @@ function isAppShellAsset(pathname) {
     pathname.endsWith('/') ||
     pathname.endsWith('/index.html') ||
     pathname.endsWith('/flutter_bootstrap.js') ||
-    pathname.endsWith('/main.dart.js')
+    pathname.endsWith('/main.dart.js') ||
+    pathname.endsWith('/main.dart.js.enc')
   );
 }
 
@@ -308,6 +309,8 @@ self.addEventListener('message', (event) => {
     event.waitUntil(handleCheckCacheStatus(event));
   } else if (data.type === 'PRECACHE_ALL') {
     event.waitUntil(handlePrecacheAll(event));
+  } else if (data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
   }
 });
 
