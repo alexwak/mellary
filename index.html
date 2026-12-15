@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <base href="/mellary/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Mellary, a multilingual diabetes diary.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mellary">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="apple-touch-icon-precomposed" href="apple-touch-icon-precomposed.png">
+  <meta name="theme-color" content="#FFFFFF">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>Mellary</title>
+
+  <style>
+    html, body {
+      position: fixed;
+      inset: 0;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #FFFFFF;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #mellary-safe-area-probe {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      visibility: hidden;
+      pointer-events: none;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+    }
+
+    #mellary-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      padding:
+        max(24px, env(safe-area-inset-top, 0px))
+        max(20px, env(safe-area-inset-right, 0px))
+        max(24px, env(safe-area-inset-bottom, 0px))
+        max(20px, env(safe-area-inset-left, 0px));
+      overflow: auto;
+      color: #1E2733;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(220, 232, 247, 0.72), transparent 42%),
+        linear-gradient(180deg, #FFFFFF 0%, #F1F5FB 100%);
+      transition: opacity 220ms ease-out;
+    }
+
+    #mellary-gate.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .gate-card {
+      width: 100%;
+      max-width: 400px;
+      box-sizing: border-box;
+      padding: 32px 24px 24px;
+      border: 1px solid #D9E1EC;
+      border-radius: 28px;
+      background: #FFFFFF;
+      box-shadow: 0 18px 48px rgba(30, 39, 51, 0.10);
+    }
+
+    .gate-wordmark {
+      display: block;
+      width: 124px;
+      height: auto;
+      margin: 0 0 28px;
+    }
+
+    .gate-card h1 {
+      margin: 0 0 10px;
+      font-size: 26px;
+      line-height: 1.16;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .gate-card p {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #5F6F85;
+    }
+
+    .gate-card .field-label {
+      display: block;
+      margin: 24px 0 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #243B59;
+    }
+
+    #gate-pass {
+      display: block;
+      width: 100%;
+      min-height: 54px;
+      box-sizing: border-box;
+      padding: 0 16px;
+      border: 1px solid #D9E1EC;
+      border-radius: 16px;
+      outline: none;
+      background: #F8FAFD;
+      color: #1E2733;
+      font: inherit;
+      font-size: 16px;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    #gate-pass:focus {
+      border-color: #5C89C7;
+      box-shadow: 0 0 0 3px rgba(92, 137, 199, 0.20);
+    }
+
+    .remember {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      margin: 12px 0 0;
+      font-size: 14px;
+      color: #5F6F85;
+      cursor: pointer;
+    }
+
+    .remember input {
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: #416DA8;
+    }
+
+    #gate-error {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #FCEEEE;
+      color: #9B1C1C;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    #gate-submit {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 52px;
+      margin-top: 16px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 16px;
+      background: #416DA8;
+      color: #FFFFFF;
+      font: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #gate-submit:disabled {
+      opacity: 0.72;
+      cursor: default;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: mellary-gate-spin 0.8s linear infinite;
+    }
+
+    @keyframes mellary-gate-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .gate-card .hint {
+      margin-top: 16px;
+      font-size: 12px;
+      line-height: 1.45;
+      text-align: center;
+      color: #5F6F85;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html, body {
+        background-color: #000000;
+      }
+      #mellary-gate {
+        color: #F5F7FB;
+        background:
+          radial-gradient(circle at 20% 15%, rgba(46, 58, 78, 0.55), transparent 42%),
+          linear-gradient(180deg, #000000 0%, #0C1016 100%);
+      }
+      .gate-card {
+        border-color: #2E3A4E;
+        background: #0C1016;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      }
+      .gate-card p,
+      .remember,
+      .gate-card .hint {
+        color: #C4CEDC;
+      }
+      .gate-card .field-label {
+        color: #DCE8F7;
+      }
+      #gate-pass {
+        border-color: #2E3A4E;
+        background: #141B24;
+        color: #F5F7FB;
+      }
+      #gate-error {
+        background: #3A1A1C;
+        color: #FFD7D7;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #mellary-gate {
+        transition: none;
+      }
+      .spinner {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="mellary-safe-area-probe" aria-hidden="true"></div>
+
+  <div id="mellary-gate">
+    <form id="gate-form" class="gate-card" novalidate>
+      <img class="gate-wordmark" src="assets/assets/branding/mellary_wordmark.svg" alt="Mellary">
+      <h1 id="gate-title">Приватний доступ</h1>
+      <p id="gate-subtitle">Введіть пароль, щоб відкрити Mellary на цьому пристрої.</p>
+      <label class="field-label" id="gate-label" for="gate-pass">Пароль</label>
+      <input id="gate-pass" name="passphrase" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <label class="remember">
+        <input id="gate-remember" type="checkbox" checked>
+        <span id="gate-remember-label">Запам’ятати на цьому пристрої</span>
+      </label>
+      <div id="gate-error" role="alert" hidden></div>
+      <button id="gate-submit" type="submit">
+        <span id="gate-submit-label">Відкрити</span>
+        <span id="gate-spinner" class="spinner" hidden aria-hidden="true"></span>
+      </button>
+      <p class="hint" id="gate-hint">Застосунок зашифровано. Дані щоденника зберігаються лише на цьому пристрої.</p>
+    </form>
+  </div>
+
+  <script>
+    (function () {
+      var CONFIG = {"salt":"bijUSsJKvRGBdAXT5HFfjg==","iv":"f9aB3B4mJqksEHWT","iterations":310000,"version":"0ae47ff9480c"};
+      var PASS_KEY = 'mellary.private.passphrase';
+      var UNLOCKED_PREFIX = 'mellary-unlocked-';
+      var SW_RELOAD_KEY = 'mellary.private.swReload';
+      var STRINGS = {
+        uk: {
+          lang: 'uk',
+          title: 'Приватний доступ',
+          subtitle: 'Введіть пароль, щоб відкрити Mellary на цьому пристрої.',
+          label: 'Пароль',
+          remember: 'Запам’ятати на цьому пристрої',
+          submit: 'Відкрити',
+          opening: 'Відкриваємо Mellary…',
+          hint: 'Застосунок зашифровано. Дані щоденника зберігаються лише на цьому пристрої.',
+          empty: 'Введіть пароль.',
+          wrong: 'Невірний пароль. Спробуйте ще раз.',
+          sw: 'Не вдалося підготувати офлайн-режим. Оновіть сторінку.',
+          fatal: 'Не вдалося запустити застосунок. Оновіть сторінку.'
+        },
+        en: {
+          lang: 'en',
+          title: 'Private access',
+          subtitle: 'Enter your passphrase to open Mellary on this device.',
+          label: 'Passphrase',
+          remember: 'Remember on this device',
+          submit: 'Unlock',
+          opening: 'Opening Mellary…',
+          hint: 'The app is encrypted. Diary data stays only on this device.',
+          empty: 'Enter the passphrase.',
+          wrong: 'Incorrect passphrase. Try again.',
+          sw: 'Could not prepare offline mode. Reload the page.',
+          fatal: 'Could not start the app. Reload the page.'
+        }
+      };
+      var language = (navigator.language || 'uk').toLowerCase().indexOf('uk') === 0 ? 'uk' : 'en';
+      var t = STRINGS[language];
+      var gate = document.getElementById('mellary-gate');
+      var form = document.getElementById('gate-form');
+      var input = document.getElementById('gate-pass');
+      var remember = document.getElementById('gate-remember');
+      var errorBox = document.getElementById('gate-error');
+      var submit = document.getElementById('gate-submit');
+      var submitLabel = document.getElementById('gate-submit-label');
+      var spinner = document.getElementById('gate-spinner');
+      var busy = false;
+      var bootTimer = null;
+      var frameSeen = false;
+
+      document.documentElement.lang = t.lang;
+      document.getElementById('gate-title').textContent = t.title;
+      document.getElementById('gate-subtitle').textContent = t.subtitle;
+      document.getElementById('gate-label').textContent = t.label;
+      document.getElementById('gate-remember-label').textContent = t.remember;
+      document.getElementById('gate-hint').textContent = t.hint;
+      submitLabel.textContent = t.submit;
+
+      function setBusy(value) {
+        busy = value;
+        submit.disabled = value;
+        input.disabled = value;
+        remember.disabled = value;
+        spinner.hidden = !value;
+      }
+
+      function showError(message) {
+        errorBox.textContent = message;
+        errorBox.hidden = !message;
+      }
+
+      function decodeBase64(value) {
+        var binary = atob(value);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes;
+      }
+
+      function normalizePassphrase(value) {
+        return typeof value.normalize === 'function' ? value.normalize('NFKC') : value;
+      }
+
+      function readSavedPassphrase() {
+        try { return localStorage.getItem(PASS_KEY); } catch (_) { return null; }
+      }
+
+      function savePassphrase(value, shouldRemember) {
+        try {
+          if (shouldRemember) localStorage.setItem(PASS_KEY, value);
+          else localStorage.removeItem(PASS_KEY);
+        } catch (_) {}
+      }
+
+      async function ensureServiceWorker() {
+        if (!('serviceWorker' in navigator) || !('caches' in window)) {
+          throw new Error('unsupported');
+        }
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error('unsupported');
+        }
+        await navigator.serviceWorker.register('./sw.js', {
+          scope: './',
+          updateViaCache: 'none'
+        });
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) {
+          await new Promise(function (resolve) {
+            var settled = false;
+            function finish() {
+              if (settled) return;
+              settled = true;
+              navigator.serviceWorker.removeEventListener('controllerchange', onChange);
+              resolve();
+            }
+            function onChange() {
+              if (navigator.serviceWorker.controller) finish();
+            }
+            navigator.serviceWorker.addEventListener('controllerchange', onChange);
+            setTimeout(finish, 5000);
+          });
+        }
+        if (!navigator.serviceWorker.controller) {
+          try {
+            if (!sessionStorage.getItem(SW_RELOAD_KEY)) {
+              sessionStorage.setItem(SW_RELOAD_KEY, '1');
+              location.reload();
+              return new Promise(function () {});
+            }
+          } catch (_) {}
+          throw new Error('sw-not-ready');
+        }
+        try { sessionStorage.removeItem(SW_RELOAD_KEY); } catch (_) {}
+      }
+
+      async function decryptAndStore(passphrase) {
+        var response = await fetch('./main.dart.js.enc');
+        if (!response.ok) throw new Error('bundle-unavailable');
+        var ciphertext = await response.arrayBuffer();
+        var keyMaterial = await crypto.subtle.importKey(
+          'raw',
+          new TextEncoder().encode(normalizePassphrase(passphrase)),
+          'PBKDF2',
+          false,
+          ['deriveKey']
+        );
+        var key = await crypto.subtle.deriveKey(
+          {
+            name: 'PBKDF2',
+            salt: decodeBase64(CONFIG.salt),
+            iterations: CONFIG.iterations,
+            hash: 'SHA-256'
+          },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt']
+        );
+        var plaintext;
+        try {
+          plaintext = await crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv: decodeBase64(CONFIG.iv) },
+            key,
+            ciphertext
+          );
+        } catch (_) {
+          throw new Error('bad-passphrase');
+        }
+        var cacheName = UNLOCKED_PREFIX + CONFIG.version;
+        var cache = await caches.open(cacheName);
+        var mainUrl = new URL('main.dart.js', document.baseURI).href;
+        await cache.put(
+          new Request(mainUrl),
+          new Response(plaintext, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/javascript; charset=utf-8',
+              'Cache-Control': 'no-store'
+            }
+          })
+        );
+        var keys = await caches.keys();
+        await Promise.all(keys.map(function (keyName) {
+          if (keyName.indexOf(UNLOCKED_PREFIX) === 0 && keyName !== cacheName) {
+            return caches.delete(keyName);
+          }
+          return Promise.resolve(false);
+        }));
+      }
+
+      function showFatal(message) {
+        setBusy(false);
+        submitLabel.textContent = t.submit;
+        showError(message || t.fatal);
+      }
+
+      function bootFlutter() {
+        input.value = '';
+        submitLabel.textContent = t.opening;
+        document.getElementById('gate-subtitle').textContent = t.opening;
+        errorBox.hidden = true;
+        var script = document.createElement('script');
+        script.src = 'flutter_bootstrap.js';
+        script.async = true;
+        script.onerror = function () { showFatal(t.fatal); };
+        document.body.appendChild(script);
+        bootTimer = setTimeout(function () {
+          if (!frameSeen) showFatal(t.fatal);
+        }, 30000);
+      }
+
+      async function unlock(passphrase, shouldRemember, fromAuto) {
+        if (busy) return;
+        showError('');
+        setBusy(true);
+        try {
+          await ensureServiceWorker();
+          await decryptAndStore(passphrase);
+          savePassphrase(passphrase, shouldRemember);
+          bootFlutter();
+        } catch (error) {
+          if (fromAuto) {
+            try { localStorage.removeItem(PASS_KEY); } catch (_) {}
+          }
+          setBusy(false);
+          var code = error && error.message;
+          if (code === 'bad-passphrase') showError(t.wrong);
+          else if (code === 'sw-not-ready' || code === 'unsupported') showError(t.sw);
+          else showError(fromAuto ? t.wrong : t.fatal);
+          input.focus();
+          input.select();
+        }
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (busy) return;
+        var value = input.value;
+        if (!value) {
+          showError(t.empty);
+          input.focus();
+          return;
+        }
+        unlock(value, remember.checked, false);
+      });
+
+      window.addEventListener('flutter-first-frame', function () {
+        frameSeen = true;
+        if (bootTimer) clearTimeout(bootTimer);
+        gate.classList.add('is-hidden');
+        setTimeout(function () {
+          if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
+        }, 300);
+      });
+
+      var savedPassphrase = readSavedPassphrase();
+      if (savedPassphrase) {
+        input.value = savedPassphrase;
+        unlock(savedPassphrase, true, true);
+      } else {
+        input.focus();
+      }
+    })();
+  </script>
+</body>
+</html>

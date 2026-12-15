@@ -1,0 +1,558 @@
+{
+  "version": "5a923b631a68",
+  "totalBytes": 31957840,
+  "files": [
+    {
+      "url": "./",
+      "bytes": 17490
+    },
+    {
+      "url": "./apple-touch-icon-precomposed.png",
+      "bytes": 9636
+    },
+    {
+      "url": "./apple-touch-icon.png",
+      "bytes": 9636
+    },
+    {
+      "url": "./assets/AssetManifest.bin",
+      "bytes": 8759
+    },
+    {
+      "url": "./assets/AssetManifest.bin.json",
+      "bytes": 11682
+    },
+    {
+      "url": "./assets/FontManifest.json",
+      "bytes": 925
+    },
+    {
+      "url": "./assets/NOTICES",
+      "bytes": 1528732
+    },
+    {
+      "url": "./assets/assets/branding/app_icons/classic.png",
+      "bytes": 5662
+    },
+    {
+      "url": "./assets/assets/branding/app_icons/cobalt.png",
+      "bytes": 5697
+    },
+    {
+      "url": "./assets/assets/branding/app_icons/leonida.png",
+      "bytes": 10341
+    },
+    {
+      "url": "./assets/assets/branding/app_icons/onyx.png",
+      "bytes": 3755
+    },
+    {
+      "url": "./assets/assets/branding/mellary_mark.svg",
+      "bytes": 4803
+    },
+    {
+      "url": "./assets/assets/branding/mellary_wordmark.svg",
+      "bytes": 12574
+    },
+    {
+      "url": "./assets/assets/branding/melly_chibi/before_sleep.webp",
+      "bytes": 12194
+    },
+    {
+      "url": "./assets/assets/branding/melly_chibi/breakfast.webp",
+      "bytes": 11192
+    },
+    {
+      "url": "./assets/assets/branding/melly_chibi/dinner.webp",
+      "bytes": 15256
+    },
+    {
+      "url": "./assets/assets/branding/melly_chibi/fasting.webp",
+      "bytes": 11776
+    },
+    {
+      "url": "./assets/assets/branding/melly_chibi/high_glucose.webp",
+      "bytes": 12340
+    },
+    {
+      "url": "./assets/assets/branding/melly_chibi/low_glucose.webp",
+      "bytes": 12162
+    },
+    {
+      "url": "./assets/assets/branding/melly_chibi/lunch.webp",
+      "bytes": 13832
+    },
+    {
+      "url": "./assets/assets/branding/melly_chibi/night.webp",
+      "bytes": 11392
+    },
+    {
+      "url": "./assets/assets/branding/melly_empty_diary.webp",
+      "bytes": 796890
+    },
+    {
+      "url": "./assets/assets/branding/melly_empty_graph.webp",
+      "bytes": 972328
+    },
+    {
+      "url": "./assets/assets/branding/melly_empty_stats.webp",
+      "bytes": 948762
+    },
+    {
+      "url": "./assets/assets/branding/melly_onboarding_greeting.webp",
+      "bytes": 273244
+    },
+    {
+      "url": "./assets/assets/branding/melly_onboarding_ranges.webp",
+      "bytes": 130052
+    },
+    {
+      "url": "./assets/assets/branding/melly_onboarding_ready.webp",
+      "bytes": 153194
+    },
+    {
+      "url": "./assets/assets/branding/melly_onboarding_schedule.webp",
+      "bytes": 152444
+    },
+    {
+      "url": "./assets/assets/branding/melly_onboarding_therapy.webp",
+      "bytes": 135780
+    },
+    {
+      "url": "./assets/assets/branding/melly_onboarding_units.webp",
+      "bytes": 131190
+    },
+    {
+      "url": "./assets/assets/branding/melly_swipe_pointing_v14.png",
+      "bytes": 949723
+    },
+    {
+      "url": "./assets/assets/fonts/NotoSans-Regular.ttf",
+      "bytes": 569208
+    },
+    {
+      "url": "./assets/assets/fonts/Roboto-Medium.ttf",
+      "bytes": 172064
+    },
+    {
+      "url": "./assets/assets/fonts/Roboto-Regular.ttf",
+      "bytes": 171676
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f308.png",
+      "bytes": 56577
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f30a.png",
+      "bytes": 56609
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f319.png",
+      "bytes": 33044
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f338.png",
+      "bytes": 66138
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f33f.png",
+      "bytes": 24856
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f340.png",
+      "bytes": 58992
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f34b.png",
+      "bytes": 55386
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f34e.png",
+      "bytes": 28648
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f35e.png",
+      "bytes": 30687
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f375.png",
+      "bytes": 66269
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f392.png",
+      "bytes": 56251
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f3a7.png",
+      "bytes": 21700
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f3ae.png",
+      "bytes": 30379
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f3c3.png",
+      "bytes": 30344
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f3ca.png",
+      "bytes": 60348
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f3d4-fe0f.png",
+      "bytes": 46603
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f3e0.png",
+      "bytes": 61870
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f3e5.png",
+      "bytes": 29105
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f419.png",
+      "bytes": 57371
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f428.png",
+      "bytes": 26514
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f430.png",
+      "bytes": 49855
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f431.png",
+      "bytes": 53205
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f436.png",
+      "bytes": 55274
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f43b.png",
+      "bytes": 27823
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f43c.png",
+      "bytes": 56944
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f43e.png",
+      "bytes": 16827
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f441-fe0f.png",
+      "bytes": 52068
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f489.png",
+      "bytes": 16984
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f48a.png",
+      "bytes": 49986
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f499.png",
+      "bytes": 23145
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f49a.png",
+      "bytes": 23332
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f49b.png",
+      "bytes": 23642
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f49c.png",
+      "bytes": 22972
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f4a1.png",
+      "bytes": 17771
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f4af.png",
+      "bytes": 20764
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f4bb.png",
+      "bytes": 34302
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f4c5.png",
+      "bytes": 29851
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f4ca.png",
+      "bytes": 64213
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f4dd.png",
+      "bytes": 67454
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f4df.png",
+      "bytes": 63460
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f4f1.png",
+      "bytes": 31286
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f514.png",
+      "bytes": 53797
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f525.png",
+      "bytes": 47019
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f5a4.png",
+      "bytes": 39619
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f5a5-fe0f.png",
+      "bytes": 20711
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f5b1-fe0f.png",
+      "bytes": 18247
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f697.png",
+      "bytes": 54416
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f6a2.png",
+      "bytes": 50254
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f6b2.png",
+      "bytes": 47810
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f6b6.png",
+      "bytes": 26256
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f90d.png",
+      "bytes": 20599
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f90e.png",
+      "bytes": 48453
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f951.png",
+      "bytes": 62738
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f957.png",
+      "bytes": 77471
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f95b.png",
+      "bytes": 23483
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f98a.png",
+      "bytes": 59634
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f9b7.png",
+      "bytes": 25077
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f9d8.png",
+      "bytes": 43001
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f9e0.png",
+      "bytes": 58440
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1f9e1.png",
+      "bytes": 48905
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1fa78.png",
+      "bytes": 37914
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1fa7a.png",
+      "bytes": 28663
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1fac0.png",
+      "bytes": 50987
+    },
+    {
+      "url": "./assets/assets/sync_emoji/1fad0.png",
+      "bytes": 52994
+    },
+    {
+      "url": "./assets/assets/sync_emoji/231a.png",
+      "bytes": 40899
+    },
+    {
+      "url": "./assets/assets/sync_emoji/2328-fe0f.png",
+      "bytes": 32843
+    },
+    {
+      "url": "./assets/assets/sync_emoji/23f0.png",
+      "bytes": 70993
+    },
+    {
+      "url": "./assets/assets/sync_emoji/2600-fe0f.png",
+      "bytes": 41739
+    },
+    {
+      "url": "./assets/assets/sync_emoji/2615.png",
+      "bytes": 53708
+    },
+    {
+      "url": "./assets/assets/sync_emoji/26a1.png",
+      "bytes": 24317
+    },
+    {
+      "url": "./assets/assets/sync_emoji/2705.png",
+      "bytes": 26804
+    },
+    {
+      "url": "./assets/assets/sync_emoji/2708-fe0f.png",
+      "bytes": 53000
+    },
+    {
+      "url": "./assets/assets/sync_emoji/274c.png",
+      "bytes": 25016
+    },
+    {
+      "url": "./assets/assets/sync_emoji/2764-fe0f.png",
+      "bytes": 51838
+    },
+    {
+      "url": "./assets/assets/sync_emoji/2b50.png",
+      "bytes": 40464
+    },
+    {
+      "url": "./assets/fonts/MaterialIcons-Regular.otf",
+      "bytes": 48256
+    },
+    {
+      "url": "./assets/fonts/fallback/Roboto-Regular.ttf",
+      "bytes": 171676
+    },
+    {
+      "url": "./assets/packages/bootstrap_icons/fonts/BootstrapIcons.ttf",
+      "bytes": 1936
+    },
+    {
+      "url": "./assets/packages/cupertino_icons/assets/CupertinoIcons.ttf",
+      "bytes": 844
+    },
+    {
+      "url": "./assets/packages/flutter_local_notifications_web/web/notifications_service_worker.js",
+      "bytes": 3407
+    },
+    {
+      "url": "./assets/packages/font_awesome_flutter/lib/fonts/Font-Awesome-7-Brands-Regular-400.otf",
+      "bytes": 215132
+    },
+    {
+      "url": "./assets/packages/font_awesome_flutter/lib/fonts/Font-Awesome-7-Free-Regular-400.otf",
+      "bytes": 87340
+    },
+    {
+      "url": "./assets/packages/font_awesome_flutter/lib/fonts/Font-Awesome-7-Free-Solid-900.otf",
+      "bytes": 1560
+    },
+    {
+      "url": "./assets/packages/material_ui/shaders/ink_sparkle.frag",
+      "bytes": 8890
+    },
+    {
+      "url": "./assets/shaders/ink_sparkle.frag",
+      "bytes": 8890
+    },
+    {
+      "url": "./assets/shaders/stretch_effect.frag",
+      "bytes": 6737
+    },
+    {
+      "url": "./canvaskit/canvaskit.js",
+      "bytes": 87031
+    },
+    {
+      "url": "./canvaskit/canvaskit.wasm",
+      "bytes": 7315452
+    },
+    {
+      "url": "./canvaskit/chromium/canvaskit.js",
+      "bytes": 86270
+    },
+    {
+      "url": "./canvaskit/chromium/canvaskit.wasm",
+      "bytes": 5463539
+    },
+    {
+      "url": "./drift_worker.js",
+      "bytes": 359033
+    },
+    {
+      "url": "./favicon.png",
+      "bytes": 2335
+    },
+    {
+      "url": "./flutter.js",
+      "bytes": 13169
+    },
+    {
+      "url": "./flutter_bootstrap.js",
+      "bytes": 14042
+    },
+    {
+      "url": "./icons/Icon-192.png",
+      "bytes": 10777
+    },
+    {
+      "url": "./icons/Icon-512.png",
+      "bytes": 48686
+    },
+    {
+      "url": "./icons/Icon-maskable-192.png",
+      "bytes": 7630
+    },
+    {
+      "url": "./icons/Icon-maskable-512.png",
+      "bytes": 36791
+    },
+    {
+      "url": "./icons/apple-touch-icon.png",
+      "bytes": 9636
+    },
+    {
+      "url": "./index.html",
+      "bytes": 17490
+    },
+    {
+      "url": "./main.dart.js.enc",
+      "bytes": 6728135
+    },
+    {
+      "url": "./manifest.json",
+      "bytes": 884
+    },
+    {
+      "url": "./sqlite3.wasm",
+      "bytes": 758836
+    },
+    {
+      "url": "./version.json",
+      "bytes": 87
+    }
+  ]
+}
