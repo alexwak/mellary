@@ -308,7 +308,7 @@
 
   <script>
     (function () {
-      var CONFIG = {"salt":"8XETixVhAlD0n/qcSkk05Q==","iv":"7Bqz5y1/87XqVn60","iterations":310000,"version":"89b71d421199"};
+      var CONFIG = {"salt":"GZ7flLomYcXLgrBtDVbtSg==","iv":"qqFm8LQgM8Mq7oWK","iterations":310000,"version":"80a93bda6917"};
       var PASS_KEY = 'mellary.private.passphrase';
       var UNLOCKED_PREFIX = 'mellary-unlocked-';
       var SW_RELOAD_KEY = 'mellary.private.swReload';
@@ -406,11 +406,45 @@
         if (!window.crypto || !window.crypto.subtle) {
           throw new Error('unsupported');
         }
-        await navigator.serviceWorker.register('./sw.js', {
+        var registration = await navigator.serviceWorker.register('./sw.js', {
           scope: './',
           updateViaCache: 'none'
         });
         await navigator.serviceWorker.ready;
+        // Let a newly deployed worker take control before the encrypted
+        // bundle is fetched; otherwise the previous cache can serve an
+        // outdated bundle that does not match the new decryption config.
+        try {
+          await registration.update();
+        } catch (_) {}
+        var pendingWorker = registration.installing || registration.waiting;
+        if (pendingWorker && navigator.serviceWorker.controller) {
+          await new Promise(function (resolve) {
+            var settled = false;
+            function finish() {
+              if (settled) return;
+              settled = true;
+              navigator.serviceWorker.removeEventListener('controllerchange', finish);
+              resolve();
+            }
+            function activate(worker) {
+              if (!worker) return;
+              function requestSkipWaiting() {
+                try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+              }
+              if (worker.state === 'installed') requestSkipWaiting();
+              else if (worker.state !== 'activated' && worker.state !== 'redundant') {
+                worker.addEventListener('statechange', function () {
+                  if (worker.state === 'installed') requestSkipWaiting();
+                });
+              }
+            }
+            activate(registration.waiting);
+            activate(registration.installing);
+            navigator.serviceWorker.addEventListener('controllerchange', finish);
+            setTimeout(finish, 8000);
+          });
+        }
         if (!navigator.serviceWorker.controller) {
           await new Promise(function (resolve) {
             var settled = false;
@@ -441,7 +475,7 @@
       }
 
       async function decryptAndStore(passphrase) {
-        var response = await fetch('./main.dart.js.enc');
+        var response = await fetch('./main.dart.js.enc', { cache: 'no-store' });
         if (!response.ok) throw new Error('bundle-unavailable');
         var ciphertext = await response.arrayBuffer();
         var keyMaterial = await crypto.subtle.importKey(
