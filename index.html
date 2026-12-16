@@ -661,7 +661,7 @@
 
   <script>
     (function () {
-      window.__mellaryAppVersion = '9cb8ab020fdd';
+      window.__mellaryAppVersion = '279c547e62ae';
       try {
         var currentUrl = new URL(window.location.href);
         if (currentUrl.searchParams.has('_r')) {
@@ -673,10 +673,11 @@
           );
         }
       } catch (_) {}
-      var CONFIG = {"salt":"r+5qvNsSodUKNzWG4DXWVw==","iv":"VdfVgNtY4vrdynbX","iterations":310000,"version":"e357a5e70bb6"};
+      var CONFIG = {"salt":"ry/b4ukovAradE18igsYSA==","iv":"zKy2P7iCX8f2t3gz","iterations":310000,"version":"2150ffc509f0"};
       var PASS_KEY = 'mellary.private.passphrase';
       var UNLOCKED_PREFIX = 'mellary-unlocked-';
       var SW_RELOAD_KEY = 'mellary.private.swReload';
+      var MISMATCH_RELOAD_KEY = 'mellary.private.mismatchReload';
       var STRINGS = {
         uk: {
           lang: 'uk',
@@ -692,6 +693,7 @@
           empty: 'Введіть пароль.',
           wrong: 'Невірний пароль. Спробуйте ще раз.',
           sw: 'Не вдалося підготувати офлайн-режим. Оновіть сторінку.',
+          mismatch: 'Файли застосунку оновлюються. Оновіть сторінку ще раз.',
           fatal: 'Не вдалося запустити застосунок. Оновіть сторінку.'
         },
         en: {
@@ -708,6 +710,7 @@
           empty: 'Enter the passphrase.',
           wrong: 'Incorrect passphrase. Try again.',
           sw: 'Could not prepare offline mode. Reload the page.',
+          mismatch: 'App files are updating. Please reload the page.',
           fatal: 'Could not start the app. Reload the page.'
         }
       };
@@ -869,13 +872,48 @@
         try { sessionStorage.removeItem(SW_RELOAD_KEY); } catch (_) {}
       }
 
+      async function sha256Prefix12(buffer) {
+        var digest = await crypto.subtle.digest('SHA-256', buffer);
+        var bytes = new Uint8Array(digest);
+        var hex = '';
+        for (var i = 0; i < 6; i++) {
+          var part = bytes[i].toString(16);
+          hex += part.length === 1 ? '0' + part : part;
+        }
+        return hex;
+      }
+
+      async function hasUnlockedBundleForCurrentVersion() {
+        try {
+          var cache = await caches.open(UNLOCKED_PREFIX + CONFIG.version);
+          var mainUrl = new URL('main.dart.js', document.baseURI).href;
+          var match = await cache.match(new Request(mainUrl), { ignoreSearch: true });
+          return !!match;
+        } catch (_) {
+          return false;
+        }
+      }
+
       async function decryptAndStore(passphrase) {
-        var response = await fetch(
-          './main.dart.js.enc?v=' + encodeURIComponent(CONFIG.version),
-          { cache: 'no-store' }
-        );
+        var bundleUrl = './main.dart.js.enc?v=' + encodeURIComponent(CONFIG.version);
+        var response = await fetch(bundleUrl, { cache: 'no-store' });
         if (!response.ok) throw new Error('bundle-unavailable');
         var ciphertext = await response.arrayBuffer();
+        if (CONFIG.version) {
+          var actualVersion = await sha256Prefix12(ciphertext);
+          if (actualVersion !== CONFIG.version) {
+            var retryResp = await fetch(bundleUrl + '&t=' + Date.now(), {
+              cache: 'no-store'
+            });
+            if (retryResp.ok) {
+              ciphertext = await retryResp.arrayBuffer();
+              actualVersion = await sha256Prefix12(ciphertext);
+            }
+            if (actualVersion !== CONFIG.version) {
+              throw new Error('bundle-mismatch');
+            }
+          }
+        }
         var keyMaterial = await crypto.subtle.importKey(
           'raw',
           new TextEncoder().encode(normalizePassphrase(passphrase)),
@@ -925,6 +963,7 @@
           }
           return Promise.resolve(false);
         }));
+        try { sessionStorage.removeItem(MISMATCH_RELOAD_KEY); } catch (_) {}
       }
 
       function showFatal(message) {
@@ -958,21 +997,38 @@
         setBusy(true);
         try {
           await ensureServiceWorker();
+          if (fromAuto && await hasUnlockedBundleForCurrentVersion()) {
+            bootFlutter();
+            return;
+          }
           await decryptAndStore(passphrase);
           savePassphrase(passphrase, shouldRemember);
           bootFlutter();
         } catch (error) {
-          if (fromAuto) {
+          var code = error && error.message;
+          if (code === 'bundle-mismatch') {
+            try {
+              var marker = CONFIG.version || '1';
+              if (sessionStorage.getItem(MISMATCH_RELOAD_KEY) !== marker) {
+                sessionStorage.setItem(MISMATCH_RELOAD_KEY, marker);
+                var nextUrl = new URL(window.location.href);
+                nextUrl.searchParams.set('_r', String(Date.now()));
+                window.location.replace(nextUrl.toString());
+                return;
+              }
+            } catch (_) {}
+          }
+          if (fromAuto && code === 'bad-passphrase') {
             try { localStorage.removeItem(PASS_KEY); } catch (_) {}
           }
           gate.classList.remove('is-opening');
           setBusy(false);
           subtitleEl.textContent = t.subtitle;
           submitLabel.textContent = t.submit;
-          var code = error && error.message;
           if (code === 'bad-passphrase') showError(t.wrong);
+          else if (code === 'bundle-mismatch') showError(t.mismatch);
           else if (code === 'sw-not-ready' || code === 'unsupported') showError(t.sw);
-          else showError(fromAuto ? t.wrong : t.fatal);
+          else showError(t.fatal);
           input.focus();
           input.select();
         }

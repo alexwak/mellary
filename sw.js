@@ -1,7 +1,8 @@
-const SW_BUILD_VERSION = '9cb8ab020fdd';
+const SW_BUILD_VERSION = '279c547e62ae';
 const CACHE_PREFIX = 'mellary-offline-';
 const MANIFEST_URL = './offline-manifest.json';
 const APP_SHELL_NETWORK_TIMEOUT_MS = 8000;
+const ENCRYPTED_BUNDLE_NETWORK_TIMEOUT_MS = 60000;
 const NOTIF_DB_NAME = 'mellary_notifications_db';
 const NOTIF_STORE = 'state';
 const NOTIF_KEY = 'scheduled';
@@ -228,7 +229,14 @@ self.addEventListener('fetch', (event) => {
         activeCacheName || (await resolveActiveCacheName(false));
 
       if (request.mode === 'navigate' || isAppShellAsset(url.pathname)) {
+        const isEncryptedBundle = url.pathname.endsWith('/main.dart.js.enc');
+        const forceNetworkOnly = isEncryptedBundle && url.searchParams.has('t');
+        const timeoutMs = isEncryptedBundle
+          ? ENCRYPTED_BUNDLE_NETWORK_TIMEOUT_MS
+          : APP_SHELL_NETWORK_TIMEOUT_MS;
+
         let cachedFallback = null;
+        if (!forceNetworkOnly) {
         if (targetCacheName) {
           const cache = await caches.open(targetCacheName);
           cachedFallback = await cache.match(request, { ignoreSearch: true });
@@ -250,13 +258,14 @@ self.addEventListener('fetch', (event) => {
         if (cachedFallback && self.navigator && self.navigator.onLine === false) {
           return cleanResponse(cachedFallback);
         }
+        }
 
         try {
-          const networkResponse = cachedFallback
+          const networkResponse = cachedFallback || forceNetworkOnly
             ? await fetchWithTimeout(
                 request,
                 { cache: 'no-store' },
-                APP_SHELL_NETWORK_TIMEOUT_MS,
+                timeoutMs,
               )
             : await fetch(request, { cache: 'no-store' });
           if (request.mode === 'navigate' && networkResponse && networkResponse.status === 404 && cachedFallback) {
@@ -268,7 +277,8 @@ self.addEventListener('fetch', (event) => {
               targetCacheName || (await resolveActiveCacheName(false));
             if (latestCacheName) {
               const cache = await caches.open(latestCacheName);
-              cache.put(request, cleaned.clone()).catch(() => {});
+              const cacheKey = isEncryptedBundle ? './main.dart.js.enc' : request;
+              cache.put(cacheKey, cleaned.clone()).catch(() => {});
               if (request.mode === 'navigate' && url.search) {
                 cache.put('./index.html', cleaned.clone()).catch(() => {});
               }
@@ -276,7 +286,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         } catch (err) {
-          if (cachedFallback) {
+          if (cachedFallback && !forceNetworkOnly) {
             return cleanResponse(cachedFallback);
           }
           throw err;
