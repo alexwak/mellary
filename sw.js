@@ -149,9 +149,12 @@ self.addEventListener('activate', (event) => {
 });
 
 function isAppShellAsset(pathname) {
+  // Keep manifest.json network-first while online so an installed Android app
+  // picks up theme_color updates instead of a stale cached manifest.
   return (
     pathname.endsWith('/') ||
     pathname.endsWith('/index.html') ||
+    pathname.endsWith('/manifest.json') ||
     pathname.endsWith('/flutter_bootstrap.js') ||
     pathname.endsWith('/main.dart.js') ||
     pathname.endsWith('/main.dart.js.enc')
