@@ -1,4 +1,4 @@
-const SW_BUILD_VERSION = '279c547e62ae';
+const SW_BUILD_VERSION = '0d73e5bd01e4';
 const CACHE_PREFIX = 'mellary-offline-';
 const MANIFEST_URL = './offline-manifest.json';
 const APP_SHELL_NETWORK_TIMEOUT_MS = 8000;
@@ -16,6 +16,7 @@ const CORE_PRECACHE_URLS = [
   './drift_worker.js',
   './apple-touch-icon.png',
   './icons/apple-touch-icon.png',
+  './icons/notification-badge-96.png',
 ];
 
 let activeCacheName = null;
@@ -457,7 +458,7 @@ async function showMellaryNotification(item) {
   await self.registration.showNotification(title, {
     body,
     icon: './icons/Icon-192.png',
-    badge: './icons/Icon-192.png',
+    badge: './icons/notification-badge-96.png',
     tag: `mellary-notif-${id}`,
     data: {
       notificationId: id,

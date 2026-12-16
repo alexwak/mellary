@@ -1,6 +1,6 @@
 {
-  "version": "279c547e62ae",
-  "totalBytes": 32013920,
+  "version": "0d73e5bd01e4",
+  "totalBytes": 32016806,
   "files": [
     {
       "url": "./",
@@ -535,12 +535,16 @@
       "bytes": 9636
     },
     {
+      "url": "./icons/notification-badge-96.png",
+      "bytes": 2873
+    },
+    {
       "url": "./index.html",
       "bytes": 34527
     },
     {
       "url": "./main.dart.js.enc",
-      "bytes": 6749869
+      "bytes": 6749882
     },
     {
       "url": "./manifest.json",
