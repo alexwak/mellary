@@ -1,6 +1,6 @@
 {
-  "version": "89b9bc6e033d",
-  "totalBytes": 31992099,
+  "version": "643f924cf6a2",
+  "totalBytes": 31992719,
   "files": [
     {
       "url": "./",
@@ -540,11 +540,11 @@
     },
     {
       "url": "./main.dart.js.enc",
-      "bytes": 6734046
+      "bytes": 6734694
     },
     {
       "url": "./manifest.json",
-      "bytes": 884
+      "bytes": 856
     },
     {
       "url": "./sqlite3.wasm",
