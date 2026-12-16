@@ -1,7 +1,11 @@
-const SW_BUILD_VERSION = 'db5f68745172';
+const SW_BUILD_VERSION = '9cb8ab020fdd';
 const CACHE_PREFIX = 'mellary-offline-';
 const MANIFEST_URL = './offline-manifest.json';
 const APP_SHELL_NETWORK_TIMEOUT_MS = 8000;
+const NOTIF_DB_NAME = 'mellary_notifications_db';
+const NOTIF_STORE = 'state';
+const NOTIF_KEY = 'scheduled';
+const NOTIF_CATCH_UP_WINDOW_MS = 24 * 60 * 60 * 1000;
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
@@ -147,6 +151,7 @@ self.addEventListener('activate', (event) => {
       // available as an offline fallback until the new version is fully cached.
       await resolveActiveCacheName(true);
       await self.clients.claim();
+      await checkAndDeliverDueNotifications().catch(() => {});
     })(),
   );
 });
@@ -323,8 +328,196 @@ self.addEventListener('message', (event) => {
     event.waitUntil(handlePrecacheAll(event));
   } else if (data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  } else if (data.type === 'SYNC_SCHEDULED_NOTIFICATIONS') {
+    const scheduled = Array.isArray(data.scheduled) ? data.scheduled : [];
+    event.waitUntil(
+      saveScheduledNotifications(scheduled).then(() =>
+        checkAndDeliverDueNotifications(),
+      ),
+    );
+  } else if (data.type === 'SHOW_NOTIFICATION') {
+    if (data.item && typeof data.item === 'object') {
+      event.waitUntil(showMellaryNotification(data.item));
+    }
+  } else if (data.type === 'CLOSE_NOTIFICATION') {
+    event.waitUntil(closeMellaryNotification(data.notificationId));
   }
 });
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'mellary-reminders') {
+    event.waitUntil(checkAndDeliverDueNotifications());
+  }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const payload = typeof data.payload === 'string' ? data.payload : '';
+  const notificationId =
+    typeof data.notificationId === 'number' ? data.notificationId : null;
+
+  event.waitUntil(
+    (async () => {
+      const windowClients = await self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      });
+      for (const client of windowClients) {
+        if ('focus' in client) {
+          await client.focus();
+          client.postMessage({
+            type: 'NOTIFICATION_CLICK',
+            payload,
+            notificationId,
+          });
+          return;
+        }
+      }
+      const targetUrl = new URL('./', self.registration.scope);
+      if (payload) {
+        targetUrl.searchParams.set('notification_payload', payload);
+      }
+      if (notificationId !== null) {
+        targetUrl.searchParams.set('notification_id', String(notificationId));
+      }
+      if (self.clients.openWindow) {
+        await self.clients.openWindow(targetUrl.href);
+      }
+    })(),
+  );
+});
+
+function openNotificationsDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    const request = indexedDB.open(NOTIF_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(NOTIF_STORE)) {
+        db.createObjectStore(NOTIF_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('IDB open failed'));
+  });
+}
+
+async function loadScheduledNotifications() {
+  try {
+    const db = await openNotificationsDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(NOTIF_STORE, 'readonly');
+      const store = tx.objectStore(NOTIF_STORE);
+      const req = store.get(NOTIF_KEY);
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => resolve([]);
+    });
+  } catch (_) {
+    return [];
+  }
+}
+
+async function saveScheduledNotifications(list) {
+  try {
+    const db = await openNotificationsDb();
+    await new Promise((resolve) => {
+      const tx = db.transaction(NOTIF_STORE, 'readwrite');
+      const store = tx.objectStore(NOTIF_STORE);
+      store.put(list, NOTIF_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (_) {}
+}
+
+async function showMellaryNotification(item) {
+  if (
+    typeof Notification === 'undefined' ||
+    Notification.permission !== 'granted'
+  ) {
+    return;
+  }
+  const title = typeof item.title === 'string' && item.title ? item.title : 'Mellary';
+  const body = typeof item.body === 'string' ? item.body : '';
+  const id = typeof item.id === 'number' ? item.id : 0;
+  await self.registration.showNotification(title, {
+    body,
+    icon: './icons/Icon-192.png',
+    badge: './icons/Icon-192.png',
+    tag: `mellary-notif-${id}`,
+    data: {
+      notificationId: id,
+      payload: typeof item.payload === 'string' ? item.payload : '',
+      channelId: typeof item.channelId === 'string' ? item.channelId : '',
+      title,
+      body,
+      triggerAtMillis:
+        typeof item.triggerAtMillis === 'number' ? item.triggerAtMillis : 0,
+    },
+  });
+}
+
+async function closeMellaryNotification(notificationId) {
+  if (typeof notificationId !== 'number') return;
+  try {
+    const notifications = await self.registration.getNotifications({
+      tag: `mellary-notif-${notificationId}`,
+    });
+    for (const notification of notifications) {
+      notification.close();
+    }
+  } catch (_) {}
+}
+
+async function checkAndDeliverDueNotifications() {
+  try {
+    if (
+      typeof Notification === 'undefined' ||
+      Notification.permission !== 'granted'
+    ) {
+      return;
+    }
+    const scheduled = await loadScheduledNotifications();
+    if (!Array.isArray(scheduled) || scheduled.length === 0) return;
+
+    const now = Date.now();
+    const due = [];
+    const remaining = [];
+    for (const item of scheduled) {
+      if (!item || typeof item.triggerAtMillis !== 'number') continue;
+      if (item.triggerAtMillis <= now) {
+        if (now - item.triggerAtMillis <= NOTIF_CATCH_UP_WINDOW_MS) {
+          due.push(item);
+        }
+      } else {
+        remaining.push(item);
+      }
+    }
+
+    if (due.length === 0 && remaining.length === scheduled.length) return;
+    await saveScheduledNotifications(remaining);
+    if (due.length === 0) return;
+
+    const clients = await self.clients.matchAll({
+      type: 'window',
+      includeUncontrolled: true,
+    });
+    for (const item of due) {
+      await showMellaryNotification(item);
+      const deliveredItem = { ...item, firedAtMillis: now };
+      for (const client of clients) {
+        client.postMessage({
+          type: 'NOTIFICATION_DELIVERED',
+          item: deliveredItem,
+        });
+      }
+    }
+  } catch (_) {}
+}
 
 async function handleCheckCacheStatus(event) {
   try {
