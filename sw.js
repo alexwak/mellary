@@ -1,3 +1,4 @@
+const SW_BUILD_VERSION = 'db5f68745172';
 const CACHE_PREFIX = 'mellary-offline-';
 const MANIFEST_URL = './offline-manifest.json';
 const APP_SHELL_NETWORK_TIMEOUT_MS = 8000;
@@ -84,8 +85,8 @@ async function loadOfflineManifest(useNetworkFirst) {
 
   try {
     const response = await fetchWithTimeout(
-      MANIFEST_URL,
-      { cache: useNetworkFirst ? 'no-store' : 'default' },
+      `${MANIFEST_URL}?t=${Date.now()}`,
+      { cache: 'no-store' },
       APP_SHELL_NETWORK_TIMEOUT_MS,
     );
     if (response.ok) {
@@ -115,7 +116,9 @@ self.addEventListener('install', (event) => {
           activeCacheName = cacheName;
           const cache = await caches.open(cacheName);
           try {
-            const manifestResp = await fetch(MANIFEST_URL, { cache: 'reload' });
+            const manifestResp = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, {
+              cache: 'no-store',
+            });
             if (manifestResp.ok) {
               await cache.put(MANIFEST_URL, await cleanResponse(manifestResp));
             }
@@ -123,7 +126,7 @@ self.addEventListener('install', (event) => {
           await Promise.all(
             CORE_PRECACHE_URLS.map(async (url) => {
               try {
-                const resp = await fetch(url, { cache: 'reload' });
+                const resp = await fetch(url, { cache: 'no-store' });
                 if (resp && resp.ok) {
                   await cache.put(url, await cleanResponse(resp));
                 }
@@ -247,17 +250,23 @@ self.addEventListener('fetch', (event) => {
           const networkResponse = cachedFallback
             ? await fetchWithTimeout(
                 request,
-                { cache: 'no-cache' },
+                { cache: 'no-store' },
                 APP_SHELL_NETWORK_TIMEOUT_MS,
               )
-            : await fetch(request, { cache: 'no-cache' });
+            : await fetch(request, { cache: 'no-store' });
+          if (request.mode === 'navigate' && networkResponse && networkResponse.status === 404 && cachedFallback) {
+            return cleanResponse(cachedFallback);
+          }
           if (networkResponse && networkResponse.ok) {
             const cleaned = await cleanResponse(networkResponse.clone());
             const latestCacheName =
               targetCacheName || (await resolveActiveCacheName(false));
             if (latestCacheName) {
               const cache = await caches.open(latestCacheName);
-              cache.put(request, cleaned).catch(() => {});
+              cache.put(request, cleaned.clone()).catch(() => {});
+              if (request.mode === 'navigate' && url.search) {
+                cache.put('./index.html', cleaned.clone()).catch(() => {});
+              }
             }
           }
           return networkResponse;
@@ -379,7 +388,9 @@ async function handlePrecacheAll(event) {
 
     // Cache the manifest itself for offline CHECK_CACHE_STATUS.
     try {
-      const manifestResp = await fetch(MANIFEST_URL, { cache: 'reload' });
+      const manifestResp = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, {
+        cache: 'no-store',
+      });
       if (manifestResp.ok) {
         await cache.put(MANIFEST_URL, await cleanResponse(manifestResp));
       }
@@ -396,7 +407,7 @@ async function handlePrecacheAll(event) {
       const batch = files.slice(i, i + batchSize);
       await Promise.all(
         batch.map(async (entry) => {
-          const response = await fetch(entry.url, { cache: 'reload' });
+          const response = await fetch(entry.url, { cache: 'no-store' });
           if (!response.ok) {
             throw new Error(`Failed to fetch ${entry.url} (${response.status})`);
           }

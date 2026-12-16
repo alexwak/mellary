@@ -661,7 +661,19 @@
 
   <script>
     (function () {
-      var CONFIG = {"salt":"6cKHg2o0Z9lsbAp07R6coQ==","iv":"WScW4JOG9vq/3pL0","iterations":310000,"version":"4db6c6cfe15f"};
+      window.__mellaryAppVersion = 'db5f68745172';
+      try {
+        var currentUrl = new URL(window.location.href);
+        if (currentUrl.searchParams.has('_r')) {
+          currentUrl.searchParams.delete('_r');
+          window.history.replaceState(
+            null,
+            '',
+            currentUrl.pathname + currentUrl.search + currentUrl.hash
+          );
+        }
+      } catch (_) {}
+      var CONFIG = {"salt":"o8Ciz5LLINEL2/xKYsNgrQ==","iv":"RbANJ9oSN6HOpWTj","iterations":310000,"version":"1bbbec55d8f8"};
       var PASS_KEY = 'mellary.private.passphrase';
       var UNLOCKED_PREFIX = 'mellary-unlocked-';
       var SW_RELOAD_KEY = 'mellary.private.swReload';
@@ -858,7 +870,10 @@
       }
 
       async function decryptAndStore(passphrase) {
-        var response = await fetch('./main.dart.js.enc', { cache: 'no-store' });
+        var response = await fetch(
+          './main.dart.js.enc?v=' + encodeURIComponent(CONFIG.version),
+          { cache: 'no-store' }
+        );
         if (!response.ok) throw new Error('bundle-unavailable');
         var ciphertext = await response.arrayBuffer();
         var keyMaterial = await crypto.subtle.importKey(
@@ -928,7 +943,7 @@
         gate.classList.add('is-opening');
         errorBox.hidden = true;
         var script = document.createElement('script');
-        script.src = 'flutter_bootstrap.js';
+        script.src = 'flutter_bootstrap.js?v=' + encodeURIComponent(CONFIG.version);
         script.async = true;
         script.onerror = function () { showFatal(t.fatal); };
         document.body.appendChild(script);
