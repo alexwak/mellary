@@ -1,6 +1,6 @@
 {
-  "version": "3266a9e0be0a",
-  "totalBytes": 31989699,
+  "version": "c7c1b96aefc0",
+  "totalBytes": 31992099,
   "files": [
     {
       "url": "./",
@@ -440,7 +440,7 @@
     },
     {
       "url": "./assets/fonts/MaterialIcons-Regular.otf",
-      "bytes": 48540
+      "bytes": 48368
     },
     {
       "url": "./assets/fonts/fallback/Roboto-Regular.ttf",
@@ -540,7 +540,7 @@
     },
     {
       "url": "./main.dart.js.enc",
-      "bytes": 6731474
+      "bytes": 6734046
     },
     {
       "url": "./manifest.json",
