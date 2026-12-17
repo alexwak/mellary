@@ -1,4 +1,4 @@
-const SW_BUILD_VERSION = '7890b46628c1';
+const SW_BUILD_VERSION = 'c1d0acb41ea3';
 const CACHE_PREFIX = 'mellary-offline-';
 const MANIFEST_URL = './offline-manifest.json';
 const APP_SHELL_NETWORK_TIMEOUT_MS = 8000;
@@ -11,6 +11,8 @@ const CORE_PRECACHE_URLS = [
   './',
   './index.html',
   './flutter_bootstrap.js',
+  './jsqr.min.js',
+  './mellary_webrtc_sync.js',
   './manifest.json',
   './sqlite3.wasm',
   './drift_worker.js',
