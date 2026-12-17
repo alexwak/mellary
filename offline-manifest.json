@@ -1,6 +1,6 @@
 {
-  "version": "aa51259c5b70",
-  "totalBytes": 32314951,
+  "version": "edf2e33580dd",
+  "totalBytes": 32315454,
   "files": [
     {
       "url": "./",
@@ -548,7 +548,7 @@
     },
     {
       "url": "./main.dart.js.enc",
-      "bytes": 6903133
+      "bytes": 6903636
     },
     {
       "url": "./manifest.json",
