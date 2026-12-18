@@ -1,11 +1,11 @@
 {
-  "version": "9d40f9b5c1dc",
-  "totalBytes": 32382528,
+  "version": "9348a2f9beb5",
+  "totalBytes": 27272087,
   "files": [
     {
       "url": "./",
       "bytes": 34626,
-      "hash": "e0941e5a09ce8a29"
+      "hash": "a8d9c515538a3efe"
     },
     {
       "url": "./apple-touch-icon-precomposed.png",
@@ -19,23 +19,18 @@
     },
     {
       "url": "./assets/AssetManifest.bin",
-      "bytes": 8759,
-      "hash": "c1c0d3ecc9f23049"
+      "bytes": 8656,
+      "hash": "5710fa4ae6b79205"
     },
     {
       "url": "./assets/AssetManifest.bin.json",
-      "bytes": 11682,
-      "hash": "cf449e15c214e7e0"
+      "bytes": 11546,
+      "hash": "597d26cb0e784055"
     },
     {
       "url": "./assets/FontManifest.json",
-      "bytes": 925,
-      "hash": "868e1a0d401562c7"
-    },
-    {
-      "url": "./assets/NOTICES",
-      "bytes": 1528732,
-      "hash": "31d1167b2182653b"
+      "bytes": 923,
+      "hash": "c660d17e08fe727d"
     },
     {
       "url": "./assets/assets/branding/app_icons/classic.png",
@@ -109,18 +104,18 @@
     },
     {
       "url": "./assets/assets/branding/melly_empty_diary.webp",
-      "bytes": 796890,
-      "hash": "aed69d7e03b65eb0"
+      "bytes": 82314,
+      "hash": "5581c5a021500c1c"
     },
     {
       "url": "./assets/assets/branding/melly_empty_graph.webp",
-      "bytes": 972328,
-      "hash": "68f0e672970551ef"
+      "bytes": 91022,
+      "hash": "7a106bd36962e201"
     },
     {
       "url": "./assets/assets/branding/melly_empty_stats.webp",
-      "bytes": 948762,
-      "hash": "f575c5bb390ae714"
+      "bytes": 83570,
+      "hash": "062ae376d9571588"
     },
     {
       "url": "./assets/assets/branding/melly_onboarding_greeting.webp",
@@ -151,11 +146,6 @@
       "url": "./assets/assets/branding/melly_onboarding_units.webp",
       "bytes": 131190,
       "hash": "c6bc8bb085bd28e1"
-    },
-    {
-      "url": "./assets/assets/branding/melly_swipe_pointing_v14.png",
-      "bytes": 949723,
-      "hash": "94dbb75d1bbe8f9b"
     },
     {
       "url": "./assets/assets/fonts/NotoSans-Regular.ttf",
@@ -553,11 +543,6 @@
       "hash": "24591e5b9fdfb761"
     },
     {
-      "url": "./assets/fonts/fallback/Roboto-Regular.ttf",
-      "bytes": 171676,
-      "hash": "79e851404657dac2"
-    },
-    {
       "url": "./assets/packages/bootstrap_icons/fonts/BootstrapIcons.ttf",
       "bytes": 1936,
       "hash": "6332a74f54095362"
@@ -605,22 +590,26 @@
     {
       "url": "./canvaskit/canvaskit.js",
       "bytes": 87031,
-      "hash": "4719b51c8e2a4e23"
+      "hash": "4719b51c8e2a4e23",
+      "variant": "full"
     },
     {
       "url": "./canvaskit/canvaskit.wasm",
       "bytes": 7315452,
-      "hash": "f3c2ff164f324217"
+      "hash": "f3c2ff164f324217",
+      "variant": "full"
     },
     {
       "url": "./canvaskit/chromium/canvaskit.js",
       "bytes": 86270,
-      "hash": "b836e30a284ba783"
+      "hash": "b836e30a284ba783",
+      "variant": "chromium"
     },
     {
       "url": "./canvaskit/chromium/canvaskit.wasm",
       "bytes": 5463539,
-      "hash": "e269e717aad84898"
+      "hash": "e269e717aad84898",
+      "variant": "chromium"
     },
     {
       "url": "./drift_worker.js",
@@ -675,7 +664,7 @@
     {
       "url": "./index.html",
       "bytes": 34626,
-      "hash": "e0941e5a09ce8a29"
+      "hash": "a8d9c515538a3efe"
     },
     {
       "url": "./jsqr.min.js",
@@ -684,8 +673,8 @@
     },
     {
       "url": "./main.dart.js.enc",
-      "bytes": 6970414,
-      "hash": "3fff3055c6d40424"
+      "bytes": 6971419,
+      "hash": "180f0802b247b907"
     },
     {
       "url": "./manifest.json",

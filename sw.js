@@ -1,4 +1,4 @@
-const SW_BUILD_VERSION = '9d40f9b5c1dc';
+const SW_BUILD_VERSION = '9348a2f9beb5';
 const CACHE_PREFIX = 'mellary-offline-';
 const MANIFEST_URL = './offline-manifest.json';
 const APP_SHELL_NETWORK_TIMEOUT_MS = 8000;
@@ -532,6 +532,28 @@ async function checkAndDeliverDueNotifications() {
   } catch (_) {}
 }
 
+function resolveCanvasKitVariant(data) {
+  if (
+    data &&
+    (data.canvasKitVariant === 'chromium' || data.canvasKitVariant === 'full')
+  ) {
+    return data.canvasKitVariant;
+  }
+  return null;
+}
+
+function filterFilesForVariant(files, variant) {
+  if (!Array.isArray(files)) return [];
+  if (!variant) return files;
+  return files.filter((entry) => {
+    if (!entry || typeof entry !== 'object') return false;
+    if (typeof entry.variant !== 'string' || entry.variant.length === 0) {
+      return true;
+    }
+    return entry.variant === variant;
+  });
+}
+
 async function handleCheckCacheStatus(event) {
   try {
     const manifest = await loadOfflineManifest(true);
@@ -547,15 +569,18 @@ async function handleCheckCacheStatus(event) {
       return;
     }
 
+    const variant = resolveCanvasKitVariant(event.data);
+    const files = filterFilesForVariant(manifest.files, variant);
+    const totalBytes = files.reduce((sum, file) => sum + (file.bytes || 0), 0);
+
     const cacheName = `${CACHE_PREFIX}${manifest.version}`;
     const cache = await caches.open(cacheName);
     let cachedCount = 0;
-    for (const file of manifest.files) {
+    for (const file of files) {
       const match = await cache.match(file.url, { ignoreSearch: true });
       if (match) cachedCount++;
     }
-    const isReady =
-      manifest.files.length > 0 && cachedCount >= manifest.files.length;
+    const isReady = files.length > 0 && cachedCount >= files.length;
     if (isReady) {
       activeCacheName = cacheName;
       cleanupOldCaches(cacheName).catch(() => {});
@@ -565,8 +590,8 @@ async function handleCheckCacheStatus(event) {
       type: 'CACHE_STATUS',
       isReady,
       cachedCount,
-      totalCount: manifest.files.length,
-      totalBytes: manifest.totalBytes || 0,
+      totalCount: files.length,
+      totalBytes,
       version: manifest.version || '',
     });
   } catch (error) {
@@ -634,9 +659,17 @@ async function handlePrecacheAll(event) {
       }
     } catch (_) {}
 
-    const files = manifest.files;
+    const variant = resolveCanvasKitVariant(event.data);
+    const files = filterFilesForVariant(manifest.files, variant);
+    if (files.length === 0) {
+      sendReply(event, {
+        type: 'PRECACHE_ERROR',
+        message: 'Offline manifest has no files for this browser variant.',
+      });
+      return;
+    }
     const total = files.length;
-    const totalBytes = manifest.totalBytes || 0;
+    const totalBytes = files.reduce((sum, file) => sum + (file.bytes || 0), 0);
     const previousCaches = await loadPreviousOfflineCaches(cacheName);
 
     let completed = 0;
