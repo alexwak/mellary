@@ -1,6 +1,6 @@
 {
-  "version": "83019568b903",
-  "totalBytes": 32331148,
+  "version": "395e3b4d43a0",
+  "totalBytes": 32319142,
   "files": [
     {
       "url": "./",
@@ -440,7 +440,7 @@
     },
     {
       "url": "./assets/fonts/MaterialIcons-Regular.otf",
-      "bytes": 50080
+      "bytes": 49892
     },
     {
       "url": "./assets/fonts/fallback/Roboto-Regular.ttf",
@@ -535,10 +535,6 @@
       "bytes": 9636
     },
     {
-      "url": "./icons/notification-badge-96.png",
-      "bytes": 2873
-    },
-    {
       "url": "./index.html",
       "bytes": 34626
     },
@@ -548,7 +544,7 @@
     },
     {
       "url": "./main.dart.js.enc",
-      "bytes": 6919186
+      "bytes": 6910241
     },
     {
       "url": "./manifest.json",
