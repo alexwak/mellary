@@ -2,6 +2,7 @@
   "id": "./",
   "name": "Mellary",
   "short_name": "Mellary",
+  "lang": "uk",
   "description": "Mellary, a multilingual diabetes diary.",
   "start_url": "./",
   "scope": "./",
@@ -9,6 +10,21 @@
   "display_override": ["standalone", "minimal-ui"],
   "background_color": "#FFFFFF",
   "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Новий запис",
+      "short_name": "Запис",
+      "description": "Швидко додати новий запис у щоденник",
+      "url": "./#/entry/new",
+      "icons": [
+        {
+          "src": "icons/Icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
   "icons": [
     {
       "src": "icons/Icon-192.png",

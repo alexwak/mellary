@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Mellary, a multilingual diabetes diary.">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -565,6 +565,13 @@
         opacity: 0.6;
       }
     }
+    /* Prevent iOS Safari auto-zoom on focus when app scale reduces font size below 16px. */
+    @supports (-webkit-touch-callout: none) {
+      input.flt-text-editing,
+      textarea.flt-text-editing {
+        font-size: 16px !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -661,7 +668,7 @@
 
   <script>
     (function () {
-      window.__mellaryAppVersion = 'cecff569b74d';
+      window.__mellaryAppVersion = '67d0d95e507f';
       try {
         var currentUrl = new URL(window.location.href);
         if (currentUrl.searchParams.has('_r')) {
@@ -673,7 +680,7 @@
           );
         }
       } catch (_) {}
-      var CONFIG = {"salt":"aIXef+aiExatqw/MzLkw0g==","iv":"buI94lw0Tmqj1TKX","iterations":310000,"version":"21c52cd3999b"};
+      var CONFIG = {"salt":"JUAJjO3ukFMW44urqQF6yQ==","iv":"teR5t11AQ6pTkxtG","iterations":310000,"version":"4cba28c00401"};
       var PASS_KEY = 'mellary.private.passphrase';
       var UNLOCKED_PREFIX = 'mellary-unlocked-';
       var SW_RELOAD_KEY = 'mellary.private.swReload';
