@@ -1,4 +1,4 @@
-const SW_BUILD_VERSION = '12233657f8bc';
+const SW_BUILD_VERSION = '77e746b4b6e3';
 const CACHE_PREFIX = 'mellary-offline-';
 const MANIFEST_URL = './offline-manifest.json';
 const APP_SHELL_NETWORK_TIMEOUT_MS = 8000;
@@ -357,11 +357,10 @@ self.addEventListener('message', (event) => {
   }
 });
 
-self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'mellary-reminders') {
-    event.waitUntil(checkAndDeliverDueNotifications());
-  }
-});
+// Web reminders run best-effort only (while the app is open, on SW activate,
+// or catch-up when returning). Periodic Background Sync is intentionally not
+// used because it is never registered, unsupported on iOS Safari, and not
+// reliable as a closed-app alarm on Chromium.
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
@@ -420,31 +419,63 @@ function openNotificationsDb() {
 }
 
 async function loadScheduledNotifications() {
+  let db;
   try {
-    const db = await openNotificationsDb();
+    db = await openNotificationsDb();
     return await new Promise((resolve) => {
+      let result = [];
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
       const tx = db.transaction(NOTIF_STORE, 'readonly');
       const store = tx.objectStore(NOTIF_STORE);
       const req = store.get(NOTIF_KEY);
-      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
-      req.onerror = () => resolve([]);
+      req.onsuccess = () => {
+        result = Array.isArray(req.result) ? req.result : [];
+      };
+      req.onerror = () => {
+        result = [];
+      };
+      tx.oncomplete = () => finish(result);
+      tx.onerror = () => finish([]);
+      tx.onabort = () => finish([]);
     });
   } catch (_) {
     return [];
+  } finally {
+    if (db) {
+      db.close();
+    }
   }
 }
 
 async function saveScheduledNotifications(list) {
+  let db;
   try {
-    const db = await openNotificationsDb();
+    db = await openNotificationsDb();
     await new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
       const tx = db.transaction(NOTIF_STORE, 'readwrite');
       const store = tx.objectStore(NOTIF_STORE);
       store.put(list, NOTIF_KEY);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
+      tx.oncomplete = finish;
+      tx.onerror = finish;
+      tx.onabort = finish;
     });
-  } catch (_) {}
+  } catch (_) {
+  } finally {
+    if (db) {
+      db.close();
+    }
+  }
 }
 
 async function showMellaryNotification(item) {
