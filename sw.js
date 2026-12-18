@@ -1,5 +1,7 @@
-const SW_BUILD_VERSION = '67d0d95e507f';
+const SW_BUILD_VERSION = 'f7ca9e64ad5e';
+const IS_PROTECTED_BUILD = true;
 const CACHE_PREFIX = 'mellary-offline-';
+const LEGACY_UNLOCKED_CACHE_PREFIX = 'mellary-unlocked-';
 const MANIFEST_URL = './offline-manifest.json';
 const APP_SHELL_NETWORK_TIMEOUT_MS = 8000;
 const ENCRYPTED_BUNDLE_NETWORK_TIMEOUT_MS = 60000;
@@ -63,6 +65,10 @@ async function cleanupOldCaches(keepCacheName) {
   await Promise.all(
     keys.map((key) => {
       if (key.startsWith(CACHE_PREFIX) && key !== keepCacheName) {
+        return caches.delete(key);
+      }
+      // Remove legacy passphrase-gate caches once running an open/public build.
+      if (!IS_PROTECTED_BUILD && key.startsWith(LEGACY_UNLOCKED_CACHE_PREFIX)) {
         return caches.delete(key);
       }
       return Promise.resolve(false);
