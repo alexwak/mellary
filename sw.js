@@ -1,4 +1,4 @@
-const SW_BUILD_VERSION = '85aa6dab33f4';
+const SW_BUILD_VERSION = 'de8e57bb8bb7';
 const CACHE_PREFIX = 'mellary-offline-';
 const MANIFEST_URL = './offline-manifest.json';
 const APP_SHELL_NETWORK_TIMEOUT_MS = 8000;
