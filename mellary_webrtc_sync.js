@@ -90,18 +90,52 @@
     };
   }
 
+  function clearDisconnectTimer(session) {
+    if (session.disconnectTimer) {
+      clearTimeout(session.disconnectTimer);
+      session.disconnectTimer = null;
+    }
+  }
+
+  function emitIceFailure(session, code) {
+    clearDisconnectTimer(session);
+    if (session.iceFailureEmitted) return;
+    session.iceFailureEmitted = true;
+    if (session.callbacks && typeof session.callbacks.onError === 'function') {
+      session.callbacks.onError(code);
+    }
+  }
+
   function attachPeerConnection(session, pc) {
     session.pc = pc;
     pc.oniceconnectionstatechange = function () {
       var state = pc.iceConnectionState;
       if (state === 'failed') {
-        if (session.callbacks && typeof session.callbacks.onError === 'function') {
-          session.callbacks.onError('ice_failed');
-        }
+        emitIceFailure(session, 'ice_failed');
+      } else if (state === 'disconnected') {
+        clearDisconnectTimer(session);
+        session.disconnectTimer = setTimeout(function () {
+          session.disconnectTimer = null;
+          if (!sessions.has(session.id)) return;
+          if (pc.iceConnectionState === 'disconnected') {
+            emitIceFailure(session, 'ice_failed');
+          }
+        }, 6000);
+      } else if (state === 'connected' || state === 'completed') {
+        clearDisconnectTimer(session);
       } else if (state === 'closed') {
+        clearDisconnectTimer(session);
         if (session.callbacks && typeof session.callbacks.onClose === 'function') {
           session.callbacks.onClose();
         }
+      }
+    };
+    pc.onconnectionstatechange = function () {
+      var state = pc.connectionState;
+      if (state === 'failed') {
+        emitIceFailure(session, 'ice_failed');
+      } else if (state === 'connected') {
+        clearDisconnectTimer(session);
       }
     };
   }
@@ -114,6 +148,8 @@
         pc: null,
         dc: null,
         callbacks: callbacks || {},
+        iceFailureEmitted: false,
+        disconnectTimer: null,
       });
       return id;
     },
@@ -205,6 +241,7 @@
       var session = sessions.get(sessionId);
       if (!session) return;
       sessions.delete(sessionId);
+      clearDisconnectTimer(session);
       session.callbacks = null;
       try {
         if (session.dc) session.dc.close();
