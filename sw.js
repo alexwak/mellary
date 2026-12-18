@@ -1,4 +1,4 @@
-const SW_BUILD_VERSION = 'de8e57bb8bb7';
+const SW_BUILD_VERSION = '9d40f9b5c1dc';
 const CACHE_PREFIX = 'mellary-offline-';
 const MANIFEST_URL = './offline-manifest.json';
 const APP_SHELL_NETWORK_TIMEOUT_MS = 8000;
@@ -577,6 +577,39 @@ async function handleCheckCacheStatus(event) {
   }
 }
 
+async function loadPreviousOfflineCaches(excludeCacheName) {
+  const keys = (await caches.keys()).reverse();
+  const previous = [];
+  for (const key of keys) {
+    if (!key.startsWith(CACHE_PREFIX) || key === excludeCacheName) continue;
+    try {
+      const oldCache = await caches.open(key);
+      const manifestResp = await oldCache.match(MANIFEST_URL, {
+        ignoreSearch: true,
+      });
+      if (!manifestResp) continue;
+      const oldManifest = await manifestResp.json();
+      if (!oldManifest || !Array.isArray(oldManifest.files)) continue;
+      const hashByUrl = new Map();
+      for (const item of oldManifest.files) {
+        if (
+          item &&
+          typeof item.url === 'string' &&
+          item.url.length > 0 &&
+          typeof item.hash === 'string' &&
+          item.hash.length > 0
+        ) {
+          hashByUrl.set(item.url, item.hash);
+        }
+      }
+      if (hashByUrl.size > 0) {
+        previous.push({ cache: oldCache, hashByUrl });
+      }
+    } catch (_) {}
+  }
+  return previous;
+}
+
 async function handlePrecacheAll(event) {
   try {
     const manifest = await loadOfflineManifest(true);
@@ -590,7 +623,6 @@ async function handlePrecacheAll(event) {
 
     const cacheName = `${CACHE_PREFIX}${manifest.version}`;
     const cache = await caches.open(cacheName);
-    activeCacheName = cacheName;
 
     // Cache the manifest itself for offline CHECK_CACHE_STATUS.
     try {
@@ -605,12 +637,67 @@ async function handlePrecacheAll(event) {
     const files = manifest.files;
     const total = files.length;
     const totalBytes = manifest.totalBytes || 0;
+    const previousCaches = await loadPreviousOfflineCaches(cacheName);
+
     let completed = 0;
+    let reusedCount = 0;
+    let reusedBytes = 0;
     let bytesLoaded = 0;
+    let downloadBytesTotal = 0;
+    const toFetch = [];
+
+    // Reuse unchanged files (matching url + hash) from older offline caches.
+    const copyBatchSize = 8;
+    for (let i = 0; i < total; i += copyBatchSize) {
+      const batch = files.slice(i, i + copyBatchSize);
+      await Promise.all(
+        batch.map(async (entry) => {
+          const entryHash =
+            typeof entry.hash === 'string' && entry.hash.length > 0
+              ? entry.hash
+              : null;
+          if (entryHash && previousCaches.length > 0) {
+            for (const prev of previousCaches) {
+              if (prev.hashByUrl.get(entry.url) !== entryHash) continue;
+              let storable = null;
+              try {
+                const cachedResp = await prev.cache.match(entry.url, {
+                  ignoreSearch: true,
+                });
+                if (cachedResp && cachedResp.ok) {
+                  storable = await cleanResponse(cachedResp.clone());
+                }
+              } catch (_) {}
+              if (storable) {
+                await cache.put(entry.url, storable);
+                completed += 1;
+                reusedCount += 1;
+                reusedBytes += entry.bytes || 0;
+                return;
+              }
+            }
+          }
+          toFetch.push(entry);
+          downloadBytesTotal += entry.bytes || 0;
+        }),
+      );
+    }
+
+    if (reusedCount > 0 || toFetch.length === 0) {
+      sendReply(event, {
+        type: 'PRECACHE_PROGRESS',
+        completed,
+        total,
+        bytesLoaded: 0,
+        bytesTotal: downloadBytesTotal,
+        reusedCount,
+        reusedBytes,
+      });
+    }
 
     const batchSize = 4;
-    for (let i = 0; i < total; i += batchSize) {
-      const batch = files.slice(i, i + batchSize);
+    for (let i = 0; i < toFetch.length; i += batchSize) {
+      const batch = toFetch.slice(i, i + batchSize);
       await Promise.all(
         batch.map(async (entry) => {
           const response = await fetch(entry.url, { cache: 'no-store' });
@@ -628,26 +715,26 @@ async function handlePrecacheAll(event) {
         completed,
         total,
         bytesLoaded,
-        bytesTotal: totalBytes,
+        bytesTotal: downloadBytesTotal,
+        reusedCount,
+        reusedBytes,
       });
     }
 
+    activeCacheName = cacheName;
+
     // Clean up older cache versions once the new version is fully cached.
-    const keys = await caches.keys();
-    await Promise.all(
-      keys.map((key) => {
-        if (key.startsWith(CACHE_PREFIX) && key !== cacheName) {
-          return caches.delete(key);
-        }
-        return Promise.resolve(false);
-      }),
-    );
+    await cleanupOldCaches(cacheName);
 
     sendReply(event, {
       type: 'PRECACHE_DONE',
       version: manifest.version || '',
       total,
       totalBytes,
+      bytesLoaded,
+      bytesTotal: downloadBytesTotal,
+      reusedCount,
+      reusedBytes,
     });
   } catch (error) {
     sendReply(event, {
