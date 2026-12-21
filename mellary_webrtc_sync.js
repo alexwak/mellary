@@ -284,34 +284,42 @@
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
         overlay.style.cssText =
-          'position:fixed;inset:0;z-index:2147483640;background:#090E16;' +
-          'display:flex;flex-direction:column;color:#FFFFFF;' +
-          'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
-          'padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,16px) 16px;';
+          'position:fixed;inset:0;z-index:2147483640;background:#06090F;' +
+          'display:flex;flex-direction:column;color:#F5F7FB;' +
+          'font-family:"Roboto",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;' +
+          'padding:max(env(safe-area-inset-top,0px),12px) 16px max(env(safe-area-inset-bottom,16px),16px) 16px;';
 
         var header = document.createElement('div');
         header.style.cssText =
-          'display:flex;align-items:center;justify-content:space-between;' +
-          'min-height:56px;gap:12px;';
+          'display:flex;align-items:center;gap:12px;min-height:48px;';
+
+        var cancelIconBtn = document.createElement('button');
+        cancelIconBtn.type = 'button';
+        cancelIconBtn.setAttribute('aria-label', cancelLabel);
+        cancelIconBtn.innerHTML =
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+        cancelIconBtn.style.cssText =
+          'width:40px;height:40px;border-radius:999px;flex-shrink:0;' +
+          'display:flex;align-items:center;justify-content:center;' +
+          'border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.1);' +
+          'color:#F5F7FB;cursor:pointer;padding:0;';
 
         var titleEl = document.createElement('div');
         titleEl.textContent = title;
-        titleEl.style.cssText = 'font-size:18px;font-weight:600;';
+        titleEl.style.cssText = 'font-size:17px;font-weight:600;letter-spacing:-0.01em;';
 
-        var cancelBtn = document.createElement('button');
-        cancelBtn.type = 'button';
-        cancelBtn.textContent = cancelLabel;
-        cancelBtn.style.cssText =
-          'min-width:48px;min-height:48px;padding:0 16px;border-radius:12px;' +
-          'border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.12);' +
-          'color:#FFFFFF;font-size:15px;font-weight:600;cursor:pointer;';
-
+        header.appendChild(cancelIconBtn);
         header.appendChild(titleEl);
-        header.appendChild(cancelBtn);
 
         var stage = document.createElement('div');
         stage.style.cssText =
-          'flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;';
+          'flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+          'gap:16px;overflow:hidden;position:relative;padding:12px 0;';
+
+        var frame = document.createElement('div');
+        frame.style.cssText =
+          'position:relative;width:min(82vw,300px);aspect-ratio:1/1;border-radius:26px;' +
+          'overflow:hidden;background:#000;border:1px solid rgba(255,255,255,0.14);';
 
         var video = document.createElement('video');
         video.setAttribute('playsinline', 'true');
@@ -320,12 +328,48 @@
         video.autoplay = true;
         video.srcObject = stream;
         video.style.cssText =
-          'width:100%;max-width:480px;max-height:70vh;border-radius:20px;' +
-          'object-fit:cover;background:#000;box-shadow:0 0 0 2px rgba(255,255,255,0.25);';
+          'width:100%;height:100%;object-fit:cover;display:block;';
 
-        stage.appendChild(video);
+        frame.appendChild(video);
+
+        var corners = [
+          'top:12px;left:12px;border-top:3px solid #5C89C7;border-left:3px solid #5C89C7;border-top-left-radius:14px;',
+          'top:12px;right:12px;border-top:3px solid #5C89C7;border-right:3px solid #5C89C7;border-top-right-radius:14px;',
+          'bottom:12px;left:12px;border-bottom:3px solid #5C89C7;border-left:3px solid #5C89C7;border-bottom-left-radius:14px;',
+          'bottom:12px;right:12px;border-bottom:3px solid #5C89C7;border-right:3px solid #5C89C7;border-bottom-right-radius:14px;',
+        ];
+        for (var ci = 0; ci < corners.length; ci++) {
+          var corner = document.createElement('div');
+          corner.style.cssText =
+            'position:absolute;width:28px;height:28px;pointer-events:none;' + corners[ci];
+          frame.appendChild(corner);
+        }
+
+        var hintEl = document.createElement('div');
+        hintEl.textContent = opts.hint || 'Mellary QR';
+        hintEl.style.cssText =
+          'padding:6px 14px;border-radius:999px;font-size:12px;color:#C4CEDC;' +
+          'background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);';
+
+        stage.appendChild(frame);
+        stage.appendChild(hintEl);
+
+        var footer = document.createElement('div');
+        footer.style.cssText = 'display:flex;justify-content:center;padding-top:4px;';
+
+        var cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.textContent = cancelLabel;
+        cancelBtn.style.cssText =
+          'width:100%;max-width:340px;height:48px;border-radius:18px;' +
+          'border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);' +
+          'color:#F5F7FB;font-size:14px;font-weight:600;cursor:pointer;';
+
+        footer.appendChild(cancelBtn);
+
         overlay.appendChild(header);
         overlay.appendChild(stage);
+        overlay.appendChild(footer);
         document.body.appendChild(overlay);
 
         var canvas = document.createElement('canvas');
@@ -362,6 +406,9 @@
         }
 
         cancelBtn.addEventListener('click', function () {
+          cleanup(null);
+        });
+        cancelIconBtn.addEventListener('click', function () {
           cleanup(null);
         });
         window.addEventListener('keydown', onKeyDown);
