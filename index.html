@@ -137,7 +137,12 @@
       overflow-y: auto;
       color: var(--ink);
       background: linear-gradient(180deg, var(--bg) 0%, var(--bg-tint) 100%);
-      transition: opacity 220ms ease-out;
+      transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity;
+    }
+
+    #mellary-gate.is-opening {
+      overflow: hidden;
     }
 
     #mellary-gate.is-hidden {
@@ -487,11 +492,51 @@
       width: 132px;
       height: 94px;
       display: block;
-      overflow: visible;
+      overflow: hidden;
     }
 
     .mellary-liquid-mark .shell {
       fill: var(--mark-shell);
+    }
+
+    .liquid-rise {
+      transform: translate3d(0, 560px, 0);
+      will-change: transform;
+    }
+
+    #mellary-gate.is-opening .liquid-rise {
+      animation: mellary-liquid-rise 2.4s cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+    }
+
+    #mellary-gate.is-opening .liquid-rise.right {
+      animation-delay: 0.1s;
+    }
+
+    .liquid-wave {
+      will-change: transform;
+    }
+
+    #mellary-gate.is-opening .liquid-wave {
+      animation: mellary-wave-drift 1.8s linear infinite;
+    }
+
+    #mellary-gate.is-opening .liquid-wave.back {
+      animation-duration: 2.6s;
+      animation-direction: reverse;
+    }
+
+    #mellary-gate.is-opening .liquid-wave.right-wave {
+      animation-delay: -0.6s;
+    }
+
+    @keyframes mellary-liquid-rise {
+      0% { transform: translate3d(0, 560px, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes mellary-wave-drift {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-915px, 0, 0); }
     }
 
     #gate-opening-text {
@@ -513,6 +558,15 @@
         transform: none;
       }
       .spinner {
+        animation: none;
+      }
+      #mellary-gate.is-opening .liquid-rise,
+      .liquid-rise {
+        animation: none;
+        transform: translate3d(0, 0, 0);
+      }
+      #mellary-gate.is-opening .liquid-wave,
+      .liquid-wave {
         animation: none;
       }
     }
@@ -613,12 +667,16 @@
         <path class="shell" d="M 427.001452 352.660007 C 393.157911 360.311591 367.260245 381.206298 345.776954 417.992755 C 335.182455 436.140741 328.315649 452.326782 316.053497 488.034170 C 296.826442 543.949585 287.114817 562.980446 267.102984 583.875153 C 253.663665 598.001153 241.695805 606.241319 225.509763 612.715736 C 221.880166 614.089097 219.035347 615.756750 219.231541 616.443430 C 219.427736 617.032013 222.861138 618.601569 226.883124 619.876833 C 233.259444 622.034972 235.809971 622.329263 248.366416 622.329263 C 265.141040 622.329263 274.950762 620.073027 292.902553 612.421444 C 315.464913 602.611722 335.182455 589.074306 354.409510 569.945348 C 371.870815 552.484043 384.525356 535.218933 397.670383 510.596530 C 403.261925 500.002031 403.752411 500.100128 400.711397 511.087017 C 392.275036 541.791446 379.326203 566.904334 360.197245 589.760986 C 350.387524 601.532653 339.596829 611.048083 319.486899 625.762666 C 290.253928 647.049763 274.558373 660.783373 260.334276 677.361803 C 221.880166 722.388427 209.519917 771.731328 225.019277 819.112285 C 238.164305 859.626437 279.561331 892.194714 328.413746 900.532977 C 350.289426 904.260671 374.421342 902.789213 394.335078 896.510991 C 432.298702 884.445033 459.373534 860.509312 492.334200 810.185438 C 530.101629 752.308079 538.636087 740.732607 557.863142 721.505552 C 572.970114 706.300483 580.915989 700.218455 594.159113 693.547844 C 606.323169 687.367720 615.446210 685.307678 627.119779 685.994359 C 655.960362 687.760109 686.076208 711.401538 724.824610 762.706384 C 728.061818 767.022662 739.244901 783.110606 749.643206 798.511869 C 770.439817 829.216299 773.480830 833.336382 786.037274 848.541451 C 794.866024 859.332145 798.397524 862.863645 799.182302 862.176964 C 799.378496 861.882673 798.299427 857.566395 796.729871 852.465340 C 792.119302 837.946951 790.353552 825.096216 788.391608 793.116522 C 785.350594 744.656496 770.341719 707.673844 742.972595 681.579984 C 722.960762 662.451026 699.221235 649.207901 657.431820 633.708541 C 606.617460 614.873875 586.899919 605.750833 564.141364 590.643861 C 530.199727 568.081501 507.441172 541.889543 495.669505 511.577503 C 488.606506 493.429517 485.761686 478.518740 485.761686 459.291685 C 485.794385 455.465893 485.827084 451.640102 485.859783 447.814310 C 487.789029 451.836296 489.718274 455.858282 491.647519 459.880268 C 502.340116 482.148337 513.228908 498.138184 527.747296 513.245155 C 557.765045 544.341974 597.494419 565.236682 639.283834 571.907293 C 653.409834 574.163529 673.617861 575.438792 674.402639 574.163529 C 674.696931 573.673042 670.871139 570.632029 665.966278 567.394820 C 659.982348 563.569029 652.919348 557.585099 645.169668 549.835418 C 627.806460 532.472210 619.272002 519.229086 601.124016 480.774976 C 580.523600 437.023616 566.495698 415.736519 544.031434 394.351326 C 522.940532 374.241396 500.476269 360.998271 476.442450 354.523855 C 468.006089 352.267619 464.180298 351.875230 449.956201 351.580938 C 437.792146 351.286646 431.612021 351.580938 427.001452 352.660007 Z" />
         <path class="shell" d="M 784.762011 352.561910 C 766.515928 355.799118 741.795429 366.491715 725.903679 377.870993 C 714.426304 386.209256 707.461402 392.389381 685.781916 413.185992 C 675.677903 422.897616 663.317653 433.982602 658.314695 437.808394 C 645.856348 447.127630 630.062696 454.190629 621.528238 454.190629 C 619.762488 454.190629 618.094835 454.583018 617.702446 455.073504 C 616.917668 456.446865 625.255932 476.654893 631.239862 487.739878 C 639.381932 502.944947 648.112584 514.520419 661.846195 528.352127 C 676.658875 543.262905 682.937097 548.363960 713.837721 570.435834 C 740.520165 589.466695 751.507053 598.099250 764.455886 610.165208 C 795.062219 638.417207 816.153121 673.045526 823.804704 707.281455 C 829.886731 734.552482 829.200051 756.231968 821.156079 795.470855 C 816.937898 816.463660 816.251218 821.564716 816.251218 832.845896 C 816.251218 859.920728 827.630495 878.166811 852.154800 890.428964 C 869.027522 898.865324 882.368744 901.906338 903.165354 901.906338 C 925.237229 901.906338 944.464284 897.295769 964.574213 887.289853 C 1000.673990 869.141867 1023.040156 842.361326 1032.947975 805.476772 C 1035.204211 796.844216 1035.498503 794.391786 1035.498503 775.949509 C 1035.596600 753.779537 1034.615628 746.618440 1028.631698 723.075107 C 1021.764892 696.196469 1010.974198 666.963498 980.367866 592.998195 C 964.378019 554.249793 957.511214 536.788488 943.287117 498.334378 C 927.101076 454.877310 923.275284 445.361880 915.917993 430.156811 C 896.004257 389.348367 867.654161 363.744993 832.241065 354.425757 C 820.469398 351.384744 796.926066 350.403771 784.762011 352.561910 Z" />
         <g clip-path="url(#opening-clip-left)">
-          <path id="opening-wave-left-back" fill="#7FB0FA" fill-opacity="0.48" d="" />
-          <path id="opening-wave-left-front" fill="url(#opening-grad-left)" d="" />
+          <g id="opening-rise-left" class="liquid-rise">
+            <path class="liquid-wave back" fill="#7FB0FA" fill-opacity="0.48" d="M 170 330 Q 398.75 294 627.5 330 T 1085 330 T 1542.5 330 T 2000 330 L 2000 1600 L 170 1600 Z" />
+            <path class="liquid-wave" fill="url(#opening-grad-left)" d="M 170 342 Q 398.75 382 627.5 342 T 1085 342 T 1542.5 342 T 2000 342 L 2000 1600 L 170 1600 Z" />
+          </g>
         </g>
         <g clip-path="url(#opening-clip-right)">
-          <path id="opening-wave-right-back" fill="#C4DCFF" fill-opacity="0.58" d="" />
-          <path id="opening-wave-right-front" fill="url(#opening-grad-right)" d="" />
+          <g id="opening-rise-right" class="liquid-rise right">
+            <path class="liquid-wave back right-wave" fill="#C4DCFF" fill-opacity="0.58" d="M 170 330 Q 398.75 294 627.5 330 T 1085 330 T 1542.5 330 T 2000 330 L 2000 1600 L 170 1600 Z" />
+            <path class="liquid-wave right-wave" fill="url(#opening-grad-right)" d="M 170 342 Q 398.75 382 627.5 342 T 1085 342 T 1542.5 342 T 2000 342 L 2000 1600 L 170 1600 Z" />
+          </g>
         </g>
       </svg>
       <p id="gate-opening-text">Відкриваємо Mellary…</p>
@@ -627,7 +685,7 @@
 
   <script>
     (function () {
-      window.__mellaryAppVersion = 'f2424ea40792';
+      window.__mellaryAppVersion = 'e14490365bf8';
       try {
         var currentUrl = new URL(window.location.href);
         if (currentUrl.searchParams.has('_r')) {
@@ -639,7 +697,7 @@
           );
         }
       } catch (_) {}
-      var CONFIG = {"salt":"1arjPlcl37kvZpnuFODhJQ==","iv":"XIY8jjGJPRBBaiSp","iterations":310000,"version":"251cc1f4dc44"};
+      var CONFIG = {"salt":"JRtM/Sbu4UDHtAovfwSfIw==","iv":"gJ9pMYx+b+BGdg+J","iterations":310000,"version":"756ea0df4edc"};
       var PASS_KEY = 'mellary.private.passphrase';
       var UNLOCKED_PREFIX = 'mellary-unlocked-';
       var SW_RELOAD_KEY = 'mellary.private.swReload';
@@ -698,106 +756,52 @@
       var busy = false;
       var bootTimer = null;
       var frameSeen = false;
-      var stopOpeningLiquid = null;
-      var finishOpeningLiquid = null;
+      var openingFinishing = false;
+      var openingRises = [
+        document.getElementById('opening-rise-left'),
+        document.getElementById('opening-rise-right')
+      ];
 
       function startOpeningLiquid() {
-        if (stopOpeningLiquid) return;
-        var lb = document.getElementById('opening-wave-left-back');
-        var lf = document.getElementById('opening-wave-left-front');
-        var rb = document.getElementById('opening-wave-right-back');
-        var rf = document.getElementById('opening-wave-right-front');
-        if (!lb || !lf || !rb || !rf) return;
-        var X_MIN = 180, X_MAX = 1070, Y_BOTTOM = 940, Y_TOP = 325;
-        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduced) {
-          var fullRect = 'M ' + X_MIN + ' ' + Y_BOTTOM + ' L ' + X_MIN + ' ' + Y_TOP + ' L ' + X_MAX + ' ' + Y_TOP + ' L ' + X_MAX + ' ' + Y_BOTTOM + ' Z';
-          lf.setAttribute('d', fullRect);
-          rf.setAttribute('d', fullRect);
-          finishOpeningLiquid = function (onComplete) { if (onComplete) onComplete(); };
-          stopOpeningLiquid = function () { stopOpeningLiquid = null; finishOpeningLiquid = null; };
-          return;
+        openingFinishing = false;
+        for (var i = 0; i < openingRises.length; i++) {
+          var el = openingRises[i];
+          if (!el) continue;
+          el.style.transition = '';
+          el.style.transform = '';
+          el.style.animation = '';
         }
-        function buildWave(levelY, amp, freq, shift) {
-          var steps = 32, dx = (X_MAX - X_MIN) / steps;
-          var d = 'M ' + X_MIN + ' ' + Y_BOTTOM + ' ';
-          for (var i = 0; i <= steps; i++) {
-            var x = X_MIN + i * dx;
-            var t = (x - X_MIN) / (X_MAX - X_MIN);
-            var y = levelY + Math.sin(t * Math.PI * 2 * freq + shift) * amp;
-            d += 'L ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
-          }
-          return d + 'L ' + X_MAX + ' ' + Y_BOTTOM + ' Z';
-        }
-        var rafId = 0, progress = 0.08, pauseHold = 0, phase = 0, lastTs = performance.now(), stopped = false;
-        var finishing = false, finishStart = 0, finishFrom = 0, finishDone = null;
-        var FINISH_MS = 340, HOLD_MS = 130;
-        function draw(levelProgress) {
-          var eased = levelProgress < 0.5 ? 2 * levelProgress * levelProgress : 1 - Math.pow(-2 * levelProgress + 2, 2) / 2;
-          var ampScale = Math.sin(Math.min(1, Math.max(0, eased)) * Math.PI);
-          var ampMain = 10 + 18 * ampScale;
-          var ampBack = 8 + 14 * ampScale;
-          var leftLevel = Y_BOTTOM - eased * (Y_BOTTOM - Y_TOP);
-          var rightEased = Math.min(1, Math.max(0, (eased - 0.06) / 0.94));
-          var rightLevel = Y_BOTTOM - rightEased * (Y_BOTTOM - Y_TOP);
-          lb.setAttribute('d', buildWave(leftLevel - 10 * ampScale, ampBack, 1.35, -phase * 0.85 + 1.1));
-          lf.setAttribute('d', buildWave(leftLevel, ampMain, 1.15, phase));
-          rb.setAttribute('d', buildWave(rightLevel - 9 * ampScale, ampBack, 1.25, -phase * 0.95 + 2.4));
-          rf.setAttribute('d', buildWave(rightLevel, ampMain * 0.92, 1.1, phase + 1.25));
-        }
-        function tick(now) {
-          if (stopped) return;
-          var dt = Math.min(0.05, (now - lastTs) / 1000);
-          lastTs = now;
-          phase += dt * 2.5;
-          if (finishing) {
-            var elapsed = now - finishStart;
-            var t = Math.min(1, elapsed / FINISH_MS);
-            var easeOut = 1 - Math.pow(1 - t, 3);
-            progress = finishFrom + (1 - finishFrom) * easeOut;
-            draw(progress);
-            if (elapsed >= FINISH_MS + HOLD_MS) {
-              stopped = true;
-              var cb = finishDone;
-              finishDone = null;
-              stopOpeningLiquid = null;
-              finishOpeningLiquid = null;
-              if (cb) cb();
-              return;
-            }
-            rafId = requestAnimationFrame(tick);
-            return;
-          }
-          if (pauseHold > 0) {
-            pauseHold -= dt;
-            if (pauseHold <= 0) progress = 0.08;
-          } else {
-            progress += dt * 0.52;
-            if (progress >= 1) { progress = 1; pauseHold = 0.7; }
-          }
-          draw(progress);
-          rafId = requestAnimationFrame(tick);
-        }
-        finishOpeningLiquid = function (onComplete) {
-          if (stopped) { if (onComplete) onComplete(); return; }
-          if (finishing) return;
-          finishing = true;
-          finishStart = performance.now();
-          finishFrom = progress;
-          finishDone = onComplete || null;
-        };
-        stopOpeningLiquid = function () {
-          stopped = true;
-          if (rafId) cancelAnimationFrame(rafId);
-          stopOpeningLiquid = null;
-          finishOpeningLiquid = null;
-        };
-        draw(progress);
-        rafId = requestAnimationFrame(tick);
       }
 
       function haltOpeningLiquid() {
-        if (stopOpeningLiquid) stopOpeningLiquid();
+        openingFinishing = false;
+      }
+
+      function finishOpeningLiquid(onComplete) {
+        if (openingFinishing) return;
+        openingFinishing = true;
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) {
+          if (onComplete) onComplete();
+          return;
+        }
+        for (var i = 0; i < openingRises.length; i++) {
+          var el = openingRises[i];
+          if (!el) continue;
+          var computed = window.getComputedStyle(el).transform;
+          el.style.animation = 'none';
+          el.style.transform = computed && computed !== 'none' ? computed : 'translate3d(0, 0, 0)';
+        }
+        if (openingRises[0]) void openingRises[0].getBoundingClientRect();
+        for (var j = 0; j < openingRises.length; j++) {
+          var el2 = openingRises[j];
+          if (!el2) continue;
+          el2.style.transition = 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)';
+          el2.style.transform = 'translate3d(0, -18px, 0)';
+        }
+        setTimeout(function () {
+          if (onComplete) onComplete();
+        }, 460);
       }
 
       document.documentElement.lang = t.lang;
