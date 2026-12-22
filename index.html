@@ -539,13 +539,6 @@
       100% { transform: translate3d(-915px, 0, 0); }
     }
 
-    #gate-opening-text {
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.45;
-      color: var(--muted);
-    }
-
     @media (prefers-reduced-motion: reduce) {
       #mellary-gate,
       #gate-pass,
@@ -646,7 +639,7 @@
       </p>
     </div>
 
-    <div class="gate-opening" role="status" aria-live="polite">
+    <div id="gate-opening" class="gate-opening" role="status" aria-live="polite" aria-label="Відкриваємо Mellary…">
       <svg class="mellary-liquid-mark" viewBox="170 300 915 650" aria-hidden="true" focusable="false">
         <defs>
           <clipPath id="opening-clip-left">
@@ -679,13 +672,12 @@
           </g>
         </g>
       </svg>
-      <p id="gate-opening-text">Відкриваємо Mellary…</p>
     </div>
   </div>
 
   <script>
     (function () {
-      window.__mellaryAppVersion = 'e14490365bf8';
+      window.__mellaryAppVersion = 'e20653aed8d1';
       try {
         var currentUrl = new URL(window.location.href);
         if (currentUrl.searchParams.has('_r')) {
@@ -697,7 +689,7 @@
           );
         }
       } catch (_) {}
-      var CONFIG = {"salt":"JRtM/Sbu4UDHtAovfwSfIw==","iv":"gJ9pMYx+b+BGdg+J","iterations":310000,"version":"756ea0df4edc"};
+      var CONFIG = {"salt":"aUjwx0IYZM5NjBKjC7f7gA==","iv":"eLzLEGcbrcc13wj7","iterations":310000,"version":"7762f792ae3b"};
       var PASS_KEY = 'mellary.private.passphrase';
       var UNLOCKED_PREFIX = 'mellary-unlocked-';
       var SW_RELOAD_KEY = 'mellary.private.swReload';
@@ -752,7 +744,7 @@
       var submit = document.getElementById('gate-submit');
       var submitLabel = document.getElementById('gate-submit-label');
       var spinner = document.getElementById('gate-spinner');
-      var openingText = document.getElementById('gate-opening-text');
+      var openingView = document.getElementById('gate-opening');
       var busy = false;
       var bootTimer = null;
       var frameSeen = false;
@@ -811,7 +803,7 @@
       document.getElementById('gate-remember-label').textContent = t.remember;
       document.getElementById('gate-hint-text').textContent = t.hint;
       submitLabel.textContent = t.submit;
-      openingText.textContent = t.opening;
+      if (openingView) openingView.setAttribute('aria-label', t.opening);
       togglePass.setAttribute('aria-label', t.showPass);
 
       function setPasswordVisible(visible) {
@@ -1049,7 +1041,7 @@
       function bootFlutter() {
         input.value = '';
         setPasswordVisible(false);
-        openingText.textContent = t.opening;
+        if (openingView) openingView.setAttribute('aria-label', t.opening);
         submitLabel.textContent = t.opening;
         gate.classList.add('is-opening');
         startOpeningLiquid();
