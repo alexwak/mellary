@@ -627,7 +627,7 @@
 
   <script>
     (function () {
-      window.__mellaryAppVersion = '3f0a4d364b6e';
+      window.__mellaryAppVersion = 'f2424ea40792';
       try {
         var currentUrl = new URL(window.location.href);
         if (currentUrl.searchParams.has('_r')) {
@@ -639,7 +639,7 @@
           );
         }
       } catch (_) {}
-      var CONFIG = {"salt":"Aqkcbq8XzSHL3MJcGgdIZQ==","iv":"CzHEdYDYBohg9e5N","iterations":310000,"version":"4583d8f7e119"};
+      var CONFIG = {"salt":"1arjPlcl37kvZpnuFODhJQ==","iv":"XIY8jjGJPRBBaiSp","iterations":310000,"version":"251cc1f4dc44"};
       var PASS_KEY = 'mellary.private.passphrase';
       var UNLOCKED_PREFIX = 'mellary-unlocked-';
       var SW_RELOAD_KEY = 'mellary.private.swReload';
@@ -699,6 +699,7 @@
       var bootTimer = null;
       var frameSeen = false;
       var stopOpeningLiquid = null;
+      var finishOpeningLiquid = null;
 
       function startOpeningLiquid() {
         if (stopOpeningLiquid) return;
@@ -713,7 +714,8 @@
           var fullRect = 'M ' + X_MIN + ' ' + Y_BOTTOM + ' L ' + X_MIN + ' ' + Y_TOP + ' L ' + X_MAX + ' ' + Y_TOP + ' L ' + X_MAX + ' ' + Y_BOTTOM + ' Z';
           lf.setAttribute('d', fullRect);
           rf.setAttribute('d', fullRect);
-          stopOpeningLiquid = function () { stopOpeningLiquid = null; };
+          finishOpeningLiquid = function (onComplete) { if (onComplete) onComplete(); };
+          stopOpeningLiquid = function () { stopOpeningLiquid = null; finishOpeningLiquid = null; };
           return;
         }
         function buildWave(levelY, amp, freq, shift) {
@@ -727,20 +729,11 @@
           }
           return d + 'L ' + X_MAX + ' ' + Y_BOTTOM + ' Z';
         }
-        var rafId = 0, progress = 0, pauseHold = 0, phase = 0, lastTs = performance.now(), stopped = false;
-        function tick(now) {
-          if (stopped) return;
-          var dt = Math.min(0.05, (now - lastTs) / 1000);
-          lastTs = now;
-          phase += dt * 2.3;
-          if (pauseHold > 0) {
-            pauseHold -= dt;
-            if (pauseHold <= 0) progress = 0;
-          } else {
-            progress += dt * 0.34;
-            if (progress >= 1) { progress = 1; pauseHold = 0.85; }
-          }
-          var eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+        var rafId = 0, progress = 0.08, pauseHold = 0, phase = 0, lastTs = performance.now(), stopped = false;
+        var finishing = false, finishStart = 0, finishFrom = 0, finishDone = null;
+        var FINISH_MS = 340, HOLD_MS = 130;
+        function draw(levelProgress) {
+          var eased = levelProgress < 0.5 ? 2 * levelProgress * levelProgress : 1 - Math.pow(-2 * levelProgress + 2, 2) / 2;
           var ampScale = Math.sin(Math.min(1, Math.max(0, eased)) * Math.PI);
           var ampMain = 10 + 18 * ampScale;
           var ampBack = 8 + 14 * ampScale;
@@ -751,13 +744,55 @@
           lf.setAttribute('d', buildWave(leftLevel, ampMain, 1.15, phase));
           rb.setAttribute('d', buildWave(rightLevel - 9 * ampScale, ampBack, 1.25, -phase * 0.95 + 2.4));
           rf.setAttribute('d', buildWave(rightLevel, ampMain * 0.92, 1.1, phase + 1.25));
+        }
+        function tick(now) {
+          if (stopped) return;
+          var dt = Math.min(0.05, (now - lastTs) / 1000);
+          lastTs = now;
+          phase += dt * 2.5;
+          if (finishing) {
+            var elapsed = now - finishStart;
+            var t = Math.min(1, elapsed / FINISH_MS);
+            var easeOut = 1 - Math.pow(1 - t, 3);
+            progress = finishFrom + (1 - finishFrom) * easeOut;
+            draw(progress);
+            if (elapsed >= FINISH_MS + HOLD_MS) {
+              stopped = true;
+              var cb = finishDone;
+              finishDone = null;
+              stopOpeningLiquid = null;
+              finishOpeningLiquid = null;
+              if (cb) cb();
+              return;
+            }
+            rafId = requestAnimationFrame(tick);
+            return;
+          }
+          if (pauseHold > 0) {
+            pauseHold -= dt;
+            if (pauseHold <= 0) progress = 0.08;
+          } else {
+            progress += dt * 0.52;
+            if (progress >= 1) { progress = 1; pauseHold = 0.7; }
+          }
+          draw(progress);
           rafId = requestAnimationFrame(tick);
         }
+        finishOpeningLiquid = function (onComplete) {
+          if (stopped) { if (onComplete) onComplete(); return; }
+          if (finishing) return;
+          finishing = true;
+          finishStart = performance.now();
+          finishFrom = progress;
+          finishDone = onComplete || null;
+        };
         stopOpeningLiquid = function () {
           stopped = true;
           if (rafId) cancelAnimationFrame(rafId);
           stopOpeningLiquid = null;
+          finishOpeningLiquid = null;
         };
+        draw(progress);
         rafId = requestAnimationFrame(tick);
       }
 
@@ -1083,12 +1118,19 @@
 
       window.addEventListener('flutter-first-frame', function () {
         frameSeen = true;
-        haltOpeningLiquid();
         if (bootTimer) clearTimeout(bootTimer);
-        gate.classList.add('is-hidden');
-        setTimeout(function () {
-          if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
-        }, 300);
+        function hideGate() {
+          haltOpeningLiquid();
+          gate.classList.add('is-hidden');
+          setTimeout(function () {
+            if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
+          }, 300);
+        }
+        if (finishOpeningLiquid) {
+          finishOpeningLiquid(hideGate);
+        } else {
+          hideGate();
+        }
       });
 
       var savedPassphrase = readSavedPassphrase();
