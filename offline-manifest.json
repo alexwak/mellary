@@ -1,11 +1,11 @@
 {
-  "version": "ee42396663ac",
-  "totalBytes": 27315597,
+  "version": "7288d8053767",
+  "totalBytes": 27314184,
   "files": [
     {
       "url": "./",
       "bytes": 47804,
-      "hash": "d0db05f23e652a3a"
+      "hash": "1c069072a9970a22"
     },
     {
       "url": "./apple-touch-icon-precomposed.png",
@@ -539,8 +539,8 @@
     },
     {
       "url": "./assets/fonts/MaterialIcons-Regular.otf",
-      "bytes": 51004,
-      "hash": "d817fe0bad9625b5"
+      "bytes": 50892,
+      "hash": "453435f30dcc57d9"
     },
     {
       "url": "./assets/packages/bootstrap_icons/fonts/BootstrapIcons.ttf",
@@ -664,7 +664,7 @@
     {
       "url": "./index.html",
       "bytes": 47804,
-      "hash": "d0db05f23e652a3a"
+      "hash": "1c069072a9970a22"
     },
     {
       "url": "./jsqr.min.js",
@@ -673,8 +673,8 @@
     },
     {
       "url": "./main.dart.js.enc",
-      "bytes": 6983707,
-      "hash": "19786865d89006b1"
+      "bytes": 6982406,
+      "hash": "a4a652d1e2d584dd"
     },
     {
       "url": "./manifest.json",
