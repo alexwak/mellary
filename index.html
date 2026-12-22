@@ -43,6 +43,7 @@
       --error-border: #D94B55;
       --card-shadow: 0 12px 32px rgba(30, 39, 51, 0.06);
       --focus-ring: 0 0 0 3px rgba(92, 137, 199, 0.22);
+      --mark-shell: #E6EEF9;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -65,6 +66,7 @@
         --error-border: #E06B75;
         --card-shadow: none;
         --focus-ring: 0 0 0 3px rgba(92, 137, 199, 0.28);
+        --mark-shell: #172131;
       }
     }
 
@@ -481,42 +483,20 @@
       display: flex;
     }
 
-    .gate-opening .gate-wordmark {
+    .mellary-liquid-mark {
       width: 132px;
-      height: 34px;
-      -webkit-mask-position: center;
-      mask-position: center;
+      height: 94px;
+      display: block;
+      overflow: visible;
     }
 
-    .opening-track {
-      position: relative;
-      width: 128px;
-      height: 3px;
-      border-radius: 999px;
-      overflow: hidden;
-      background: var(--outline);
-    }
-
-    .opening-bar {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: -45%;
-      width: 45%;
-      border-radius: 999px;
-      background: var(--brand);
-      animation: mellary-opening-slide 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-
-    @keyframes mellary-opening-slide {
-      0% { left: -45%; width: 38%; }
-      55% { left: 32%; width: 52%; }
-      100% { left: 105%; width: 32%; }
+    .mellary-liquid-mark .shell {
+      fill: var(--mark-shell);
     }
 
     #gate-opening-text {
       margin: 0;
-      font-size: 14.5px;
+      font-size: 14px;
       line-height: 1.45;
       color: var(--muted);
     }
@@ -534,12 +514,6 @@
       }
       .spinner {
         animation: none;
-      }
-      .opening-bar {
-        animation: none;
-        left: 0;
-        width: 100%;
-        opacity: 0.6;
       }
     }
     /* Prevent iOS Safari auto-zoom on focus when app scale reduces font size below 16px. */
@@ -619,17 +593,41 @@
     </div>
 
     <div class="gate-opening" role="status" aria-live="polite">
-      <span class="gate-wordmark" role="img" aria-label="Mellary"></span>
-      <div class="opening-track" aria-hidden="true">
-        <div class="opening-bar"></div>
-      </div>
+      <svg class="mellary-liquid-mark" viewBox="170 300 915 650" aria-hidden="true" focusable="false">
+        <defs>
+          <clipPath id="opening-clip-left">
+            <path d="M 427.001452 352.660007 C 393.157911 360.311591 367.260245 381.206298 345.776954 417.992755 C 335.182455 436.140741 328.315649 452.326782 316.053497 488.034170 C 296.826442 543.949585 287.114817 562.980446 267.102984 583.875153 C 253.663665 598.001153 241.695805 606.241319 225.509763 612.715736 C 221.880166 614.089097 219.035347 615.756750 219.231541 616.443430 C 219.427736 617.032013 222.861138 618.601569 226.883124 619.876833 C 233.259444 622.034972 235.809971 622.329263 248.366416 622.329263 C 265.141040 622.329263 274.950762 620.073027 292.902553 612.421444 C 315.464913 602.611722 335.182455 589.074306 354.409510 569.945348 C 371.870815 552.484043 384.525356 535.218933 397.670383 510.596530 C 403.261925 500.002031 403.752411 500.100128 400.711397 511.087017 C 392.275036 541.791446 379.326203 566.904334 360.197245 589.760986 C 350.387524 601.532653 339.596829 611.048083 319.486899 625.762666 C 290.253928 647.049763 274.558373 660.783373 260.334276 677.361803 C 221.880166 722.388427 209.519917 771.731328 225.019277 819.112285 C 238.164305 859.626437 279.561331 892.194714 328.413746 900.532977 C 350.289426 904.260671 374.421342 902.789213 394.335078 896.510991 C 432.298702 884.445033 459.373534 860.509312 492.334200 810.185438 C 530.101629 752.308079 538.636087 740.732607 557.863142 721.505552 C 572.970114 706.300483 580.915989 700.218455 594.159113 693.547844 C 606.323169 687.367720 615.446210 685.307678 627.119779 685.994359 C 655.960362 687.760109 686.076208 711.401538 724.824610 762.706384 C 728.061818 767.022662 739.244901 783.110606 749.643206 798.511869 C 770.439817 829.216299 773.480830 833.336382 786.037274 848.541451 C 794.866024 859.332145 798.397524 862.863645 799.182302 862.176964 C 799.378496 861.882673 798.299427 857.566395 796.729871 852.465340 C 792.119302 837.946951 790.353552 825.096216 788.391608 793.116522 C 785.350594 744.656496 770.341719 707.673844 742.972595 681.579984 C 722.960762 662.451026 699.221235 649.207901 657.431820 633.708541 C 606.617460 614.873875 586.899919 605.750833 564.141364 590.643861 C 530.199727 568.081501 507.441172 541.889543 495.669505 511.577503 C 488.606506 493.429517 485.761686 478.518740 485.761686 459.291685 C 485.794385 455.465893 485.827084 451.640102 485.859783 447.814310 C 487.789029 451.836296 489.718274 455.858282 491.647519 459.880268 C 502.340116 482.148337 513.228908 498.138184 527.747296 513.245155 C 557.765045 544.341974 597.494419 565.236682 639.283834 571.907293 C 653.409834 574.163529 673.617861 575.438792 674.402639 574.163529 C 674.696931 573.673042 670.871139 570.632029 665.966278 567.394820 C 659.982348 563.569029 652.919348 557.585099 645.169668 549.835418 C 627.806460 532.472210 619.272002 519.229086 601.124016 480.774976 C 580.523600 437.023616 566.495698 415.736519 544.031434 394.351326 C 522.940532 374.241396 500.476269 360.998271 476.442450 354.523855 C 468.006089 352.267619 464.180298 351.875230 449.956201 351.580938 C 437.792146 351.286646 431.612021 351.580938 427.001452 352.660007 Z" />
+          </clipPath>
+          <clipPath id="opening-clip-right">
+            <path d="M 784.762011 352.561910 C 766.515928 355.799118 741.795429 366.491715 725.903679 377.870993 C 714.426304 386.209256 707.461402 392.389381 685.781916 413.185992 C 675.677903 422.897616 663.317653 433.982602 658.314695 437.808394 C 645.856348 447.127630 630.062696 454.190629 621.528238 454.190629 C 619.762488 454.190629 618.094835 454.583018 617.702446 455.073504 C 616.917668 456.446865 625.255932 476.654893 631.239862 487.739878 C 639.381932 502.944947 648.112584 514.520419 661.846195 528.352127 C 676.658875 543.262905 682.937097 548.363960 713.837721 570.435834 C 740.520165 589.466695 751.507053 598.099250 764.455886 610.165208 C 795.062219 638.417207 816.153121 673.045526 823.804704 707.281455 C 829.886731 734.552482 829.200051 756.231968 821.156079 795.470855 C 816.937898 816.463660 816.251218 821.564716 816.251218 832.845896 C 816.251218 859.920728 827.630495 878.166811 852.154800 890.428964 C 869.027522 898.865324 882.368744 901.906338 903.165354 901.906338 C 925.237229 901.906338 944.464284 897.295769 964.574213 887.289853 C 1000.673990 869.141867 1023.040156 842.361326 1032.947975 805.476772 C 1035.204211 796.844216 1035.498503 794.391786 1035.498503 775.949509 C 1035.596600 753.779537 1034.615628 746.618440 1028.631698 723.075107 C 1021.764892 696.196469 1010.974198 666.963498 980.367866 592.998195 C 964.378019 554.249793 957.511214 536.788488 943.287117 498.334378 C 927.101076 454.877310 923.275284 445.361880 915.917993 430.156811 C 896.004257 389.348367 867.654161 363.744993 832.241065 354.425757 C 820.469398 351.384744 796.926066 350.403771 784.762011 352.561910 Z" />
+          </clipPath>
+          <linearGradient id="opening-grad-left" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5B91EC" />
+            <stop offset="100%" stop-color="#3468C4" />
+          </linearGradient>
+          <linearGradient id="opening-grad-right" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#A8CCFF" />
+            <stop offset="100%" stop-color="#76AAFA" />
+          </linearGradient>
+        </defs>
+        <path class="shell" d="M 427.001452 352.660007 C 393.157911 360.311591 367.260245 381.206298 345.776954 417.992755 C 335.182455 436.140741 328.315649 452.326782 316.053497 488.034170 C 296.826442 543.949585 287.114817 562.980446 267.102984 583.875153 C 253.663665 598.001153 241.695805 606.241319 225.509763 612.715736 C 221.880166 614.089097 219.035347 615.756750 219.231541 616.443430 C 219.427736 617.032013 222.861138 618.601569 226.883124 619.876833 C 233.259444 622.034972 235.809971 622.329263 248.366416 622.329263 C 265.141040 622.329263 274.950762 620.073027 292.902553 612.421444 C 315.464913 602.611722 335.182455 589.074306 354.409510 569.945348 C 371.870815 552.484043 384.525356 535.218933 397.670383 510.596530 C 403.261925 500.002031 403.752411 500.100128 400.711397 511.087017 C 392.275036 541.791446 379.326203 566.904334 360.197245 589.760986 C 350.387524 601.532653 339.596829 611.048083 319.486899 625.762666 C 290.253928 647.049763 274.558373 660.783373 260.334276 677.361803 C 221.880166 722.388427 209.519917 771.731328 225.019277 819.112285 C 238.164305 859.626437 279.561331 892.194714 328.413746 900.532977 C 350.289426 904.260671 374.421342 902.789213 394.335078 896.510991 C 432.298702 884.445033 459.373534 860.509312 492.334200 810.185438 C 530.101629 752.308079 538.636087 740.732607 557.863142 721.505552 C 572.970114 706.300483 580.915989 700.218455 594.159113 693.547844 C 606.323169 687.367720 615.446210 685.307678 627.119779 685.994359 C 655.960362 687.760109 686.076208 711.401538 724.824610 762.706384 C 728.061818 767.022662 739.244901 783.110606 749.643206 798.511869 C 770.439817 829.216299 773.480830 833.336382 786.037274 848.541451 C 794.866024 859.332145 798.397524 862.863645 799.182302 862.176964 C 799.378496 861.882673 798.299427 857.566395 796.729871 852.465340 C 792.119302 837.946951 790.353552 825.096216 788.391608 793.116522 C 785.350594 744.656496 770.341719 707.673844 742.972595 681.579984 C 722.960762 662.451026 699.221235 649.207901 657.431820 633.708541 C 606.617460 614.873875 586.899919 605.750833 564.141364 590.643861 C 530.199727 568.081501 507.441172 541.889543 495.669505 511.577503 C 488.606506 493.429517 485.761686 478.518740 485.761686 459.291685 C 485.794385 455.465893 485.827084 451.640102 485.859783 447.814310 C 487.789029 451.836296 489.718274 455.858282 491.647519 459.880268 C 502.340116 482.148337 513.228908 498.138184 527.747296 513.245155 C 557.765045 544.341974 597.494419 565.236682 639.283834 571.907293 C 653.409834 574.163529 673.617861 575.438792 674.402639 574.163529 C 674.696931 573.673042 670.871139 570.632029 665.966278 567.394820 C 659.982348 563.569029 652.919348 557.585099 645.169668 549.835418 C 627.806460 532.472210 619.272002 519.229086 601.124016 480.774976 C 580.523600 437.023616 566.495698 415.736519 544.031434 394.351326 C 522.940532 374.241396 500.476269 360.998271 476.442450 354.523855 C 468.006089 352.267619 464.180298 351.875230 449.956201 351.580938 C 437.792146 351.286646 431.612021 351.580938 427.001452 352.660007 Z" />
+        <path class="shell" d="M 784.762011 352.561910 C 766.515928 355.799118 741.795429 366.491715 725.903679 377.870993 C 714.426304 386.209256 707.461402 392.389381 685.781916 413.185992 C 675.677903 422.897616 663.317653 433.982602 658.314695 437.808394 C 645.856348 447.127630 630.062696 454.190629 621.528238 454.190629 C 619.762488 454.190629 618.094835 454.583018 617.702446 455.073504 C 616.917668 456.446865 625.255932 476.654893 631.239862 487.739878 C 639.381932 502.944947 648.112584 514.520419 661.846195 528.352127 C 676.658875 543.262905 682.937097 548.363960 713.837721 570.435834 C 740.520165 589.466695 751.507053 598.099250 764.455886 610.165208 C 795.062219 638.417207 816.153121 673.045526 823.804704 707.281455 C 829.886731 734.552482 829.200051 756.231968 821.156079 795.470855 C 816.937898 816.463660 816.251218 821.564716 816.251218 832.845896 C 816.251218 859.920728 827.630495 878.166811 852.154800 890.428964 C 869.027522 898.865324 882.368744 901.906338 903.165354 901.906338 C 925.237229 901.906338 944.464284 897.295769 964.574213 887.289853 C 1000.673990 869.141867 1023.040156 842.361326 1032.947975 805.476772 C 1035.204211 796.844216 1035.498503 794.391786 1035.498503 775.949509 C 1035.596600 753.779537 1034.615628 746.618440 1028.631698 723.075107 C 1021.764892 696.196469 1010.974198 666.963498 980.367866 592.998195 C 964.378019 554.249793 957.511214 536.788488 943.287117 498.334378 C 927.101076 454.877310 923.275284 445.361880 915.917993 430.156811 C 896.004257 389.348367 867.654161 363.744993 832.241065 354.425757 C 820.469398 351.384744 796.926066 350.403771 784.762011 352.561910 Z" />
+        <g clip-path="url(#opening-clip-left)">
+          <path id="opening-wave-left-back" fill="#7FB0FA" fill-opacity="0.48" d="" />
+          <path id="opening-wave-left-front" fill="url(#opening-grad-left)" d="" />
+        </g>
+        <g clip-path="url(#opening-clip-right)">
+          <path id="opening-wave-right-back" fill="#C4DCFF" fill-opacity="0.58" d="" />
+          <path id="opening-wave-right-front" fill="url(#opening-grad-right)" d="" />
+        </g>
+      </svg>
       <p id="gate-opening-text">Відкриваємо Mellary…</p>
     </div>
   </div>
 
   <script>
     (function () {
-      window.__mellaryAppVersion = 'eaf203d2073a';
+      window.__mellaryAppVersion = '3f0a4d364b6e';
       try {
         var currentUrl = new URL(window.location.href);
         if (currentUrl.searchParams.has('_r')) {
@@ -641,7 +639,7 @@
           );
         }
       } catch (_) {}
-      var CONFIG = {"salt":"oQ+s16ETEuLalIP9mI0msA==","iv":"FHqTV+lMs7/8ixU+","iterations":310000,"version":"5be712d4121e"};
+      var CONFIG = {"salt":"Aqkcbq8XzSHL3MJcGgdIZQ==","iv":"CzHEdYDYBohg9e5N","iterations":310000,"version":"4583d8f7e119"};
       var PASS_KEY = 'mellary.private.passphrase';
       var UNLOCKED_PREFIX = 'mellary-unlocked-';
       var SW_RELOAD_KEY = 'mellary.private.swReload';
@@ -700,6 +698,72 @@
       var busy = false;
       var bootTimer = null;
       var frameSeen = false;
+      var stopOpeningLiquid = null;
+
+      function startOpeningLiquid() {
+        if (stopOpeningLiquid) return;
+        var lb = document.getElementById('opening-wave-left-back');
+        var lf = document.getElementById('opening-wave-left-front');
+        var rb = document.getElementById('opening-wave-right-back');
+        var rf = document.getElementById('opening-wave-right-front');
+        if (!lb || !lf || !rb || !rf) return;
+        var X_MIN = 180, X_MAX = 1070, Y_BOTTOM = 940, Y_TOP = 325;
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) {
+          var fullRect = 'M ' + X_MIN + ' ' + Y_BOTTOM + ' L ' + X_MIN + ' ' + Y_TOP + ' L ' + X_MAX + ' ' + Y_TOP + ' L ' + X_MAX + ' ' + Y_BOTTOM + ' Z';
+          lf.setAttribute('d', fullRect);
+          rf.setAttribute('d', fullRect);
+          stopOpeningLiquid = function () { stopOpeningLiquid = null; };
+          return;
+        }
+        function buildWave(levelY, amp, freq, shift) {
+          var steps = 32, dx = (X_MAX - X_MIN) / steps;
+          var d = 'M ' + X_MIN + ' ' + Y_BOTTOM + ' ';
+          for (var i = 0; i <= steps; i++) {
+            var x = X_MIN + i * dx;
+            var t = (x - X_MIN) / (X_MAX - X_MIN);
+            var y = levelY + Math.sin(t * Math.PI * 2 * freq + shift) * amp;
+            d += 'L ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+          }
+          return d + 'L ' + X_MAX + ' ' + Y_BOTTOM + ' Z';
+        }
+        var rafId = 0, progress = 0, pauseHold = 0, phase = 0, lastTs = performance.now(), stopped = false;
+        function tick(now) {
+          if (stopped) return;
+          var dt = Math.min(0.05, (now - lastTs) / 1000);
+          lastTs = now;
+          phase += dt * 2.3;
+          if (pauseHold > 0) {
+            pauseHold -= dt;
+            if (pauseHold <= 0) progress = 0;
+          } else {
+            progress += dt * 0.34;
+            if (progress >= 1) { progress = 1; pauseHold = 0.85; }
+          }
+          var eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+          var ampScale = Math.sin(Math.min(1, Math.max(0, eased)) * Math.PI);
+          var ampMain = 10 + 18 * ampScale;
+          var ampBack = 8 + 14 * ampScale;
+          var leftLevel = Y_BOTTOM - eased * (Y_BOTTOM - Y_TOP);
+          var rightEased = Math.min(1, Math.max(0, (eased - 0.06) / 0.94));
+          var rightLevel = Y_BOTTOM - rightEased * (Y_BOTTOM - Y_TOP);
+          lb.setAttribute('d', buildWave(leftLevel - 10 * ampScale, ampBack, 1.35, -phase * 0.85 + 1.1));
+          lf.setAttribute('d', buildWave(leftLevel, ampMain, 1.15, phase));
+          rb.setAttribute('d', buildWave(rightLevel - 9 * ampScale, ampBack, 1.25, -phase * 0.95 + 2.4));
+          rf.setAttribute('d', buildWave(rightLevel, ampMain * 0.92, 1.1, phase + 1.25));
+          rafId = requestAnimationFrame(tick);
+        }
+        stopOpeningLiquid = function () {
+          stopped = true;
+          if (rafId) cancelAnimationFrame(rafId);
+          stopOpeningLiquid = null;
+        };
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function haltOpeningLiquid() {
+        if (stopOpeningLiquid) stopOpeningLiquid();
+      }
 
       document.documentElement.lang = t.lang;
       document.getElementById('gate-title').textContent = t.title;
@@ -935,6 +999,7 @@
       }
 
       function showFatal(message) {
+        haltOpeningLiquid();
         gate.classList.remove('is-opening');
         setBusy(false);
         subtitleEl.textContent = t.subtitle;
@@ -948,6 +1013,7 @@
         openingText.textContent = t.opening;
         submitLabel.textContent = t.opening;
         gate.classList.add('is-opening');
+        startOpeningLiquid();
         errorBox.hidden = true;
         var script = document.createElement('script');
         script.src = 'flutter_bootstrap.js?v=' + encodeURIComponent(CONFIG.version);
@@ -989,6 +1055,7 @@
           if (fromAuto && code === 'bad-passphrase') {
             try { localStorage.removeItem(PASS_KEY); } catch (_) {}
           }
+          haltOpeningLiquid();
           gate.classList.remove('is-opening');
           setBusy(false);
           subtitleEl.textContent = t.subtitle;
@@ -1016,6 +1083,7 @@
 
       window.addEventListener('flutter-first-frame', function () {
         frameSeen = true;
+        haltOpeningLiquid();
         if (bootTimer) clearTimeout(bootTimer);
         gate.classList.add('is-hidden');
         setTimeout(function () {
@@ -1026,6 +1094,7 @@
       var savedPassphrase = readSavedPassphrase();
       if (savedPassphrase) {
         gate.classList.add('is-opening');
+        startOpeningLiquid();
         unlock(savedPassphrase, true, true);
       } else {
         input.focus();
