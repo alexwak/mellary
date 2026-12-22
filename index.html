@@ -677,7 +677,7 @@
 
   <script>
     (function () {
-      window.__mellaryAppVersion = 'ccdb502f6cf0';
+      window.__mellaryAppVersion = 'ee42396663ac';
       try {
         var currentUrl = new URL(window.location.href);
         if (currentUrl.searchParams.has('_r')) {
@@ -689,7 +689,41 @@
           );
         }
       } catch (_) {}
-      var CONFIG = {"salt":"Z5vvsk3ExYq6cnwpRkiyOA==","iv":"Ok/bEMEWAaXkXTKb","iterations":310000,"version":"8d06a2f2e43e"};
+      var pwa = {
+        deferredPrompt: null,
+        canPrompt: false,
+        promptInstall: async function () {
+          if (!pwa.deferredPrompt) return false;
+          var promptEvent = pwa.deferredPrompt;
+          pwa.deferredPrompt = null;
+          pwa.canPrompt = false;
+          window.dispatchEvent(new CustomEvent('mellary-pwa-install-change'));
+          try {
+            await promptEvent.prompt();
+            var choice = await promptEvent.userChoice;
+            return !!(choice && choice.outcome === 'accepted');
+          } catch (_) {
+            return false;
+          }
+        }
+      };
+
+      window.__mellaryPwa = pwa;
+
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        pwa.deferredPrompt = event;
+        pwa.canPrompt = true;
+        window.dispatchEvent(new CustomEvent('mellary-pwa-install-change'));
+      });
+
+      window.addEventListener('appinstalled', function () {
+        pwa.deferredPrompt = null;
+        pwa.canPrompt = false;
+        window.dispatchEvent(new CustomEvent('mellary-pwa-install-change'));
+      });
+
+      var CONFIG = {"salt":"voGxZqdDV/RRIOlMapLvKw==","iv":"VXY9JuxXFRLvdWci","iterations":310000,"version":"19786865d890"};
       var PASS_KEY = 'mellary.private.passphrase';
       var UNLOCKED_PREFIX = 'mellary-unlocked-';
       var SW_RELOAD_KEY = 'mellary.private.swReload';
