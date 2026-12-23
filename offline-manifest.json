@@ -1,11 +1,11 @@
 {
-  "version": "0e2a0fb35e66",
-  "totalBytes": 27356708,
+  "version": "4136daf8b946",
+  "totalBytes": 27358907,
   "files": [
     {
       "url": "./",
       "bytes": 47804,
-      "hash": "929f71f003b375be"
+      "hash": "c60414123ada208b"
     },
     {
       "url": "./apple-touch-icon-precomposed.png",
@@ -664,7 +664,7 @@
     {
       "url": "./index.html",
       "bytes": 47804,
-      "hash": "929f71f003b375be"
+      "hash": "c60414123ada208b"
     },
     {
       "url": "./jsqr.min.js",
@@ -673,8 +673,8 @@
     },
     {
       "url": "./main.dart.js.enc",
-      "bytes": 7011646,
-      "hash": "35334d32fa56dbd8"
+      "bytes": 7012023,
+      "hash": "089627aefbf8ed62"
     },
     {
       "url": "./manifest.json",
@@ -683,8 +683,8 @@
     },
     {
       "url": "./mellary_webrtc_sync.js",
-      "bytes": 30675,
-      "hash": "86c97f8346bcf1f2"
+      "bytes": 32497,
+      "hash": "3295e8dff91b8016"
     },
     {
       "url": "./sqlite3.wasm",

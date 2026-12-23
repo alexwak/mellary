@@ -3,6 +3,14 @@
 
   var sessions = new Map();
   var nextSessionId = 1;
+  // STUN servers are used only for ICE address discovery (never relay data);
+  // host candidates still have highest priority on local Wi-Fi, while srflx
+  // enables P2P hole-punching when LAN UDP is blocked by router AP isolation,
+  // hotspot firewalls, or iOS Local Network privacy.
+  var ICE_SERVERS = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+  ];
 
   // Attaches gathering listeners BEFORE setLocalDescription so early host
   // candidates are never missed on fast devices.
@@ -37,7 +45,7 @@
         return;
       }
       var cand = event.candidate.candidate || '';
-      if (cand.indexOf(' typ host') !== -1 && !postHostTimer) {
+      if ((cand.indexOf(' typ host') !== -1 || cand.indexOf(' typ srflx') !== -1) && !postHostTimer) {
         postHostTimer = setTimeout(finish, 1200);
       }
     }
@@ -197,30 +205,32 @@
     var lines = sdp.split(/\r?\n/);
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
-      if (line.indexOf('a=candidate:') !== 0 || line.indexOf(' typ host') === -1) {
+      if (line.indexOf('a=candidate:') !== 0 ||
+          (line.indexOf(' typ host') === -1 && line.indexOf(' typ srflx') === -1)) {
         continue;
       }
       var parts = line.split(/\s+/);
       var proto = (parts[2] || '').toLowerCase();
       var addr = (parts[4] || '').toLowerCase();
       var port = parts[5] || '?';
+      var typ = (parts[7] || '').toLowerCase();
       if (!addr) continue;
       var entry;
       if (addr.endsWith('.local')) {
         entry = proto + ':mdns';
       } else if (addr.indexOf(':') !== -1) {
-        entry = proto + ':v6';
+        entry = (typ === 'srflx' ? 'srflx:' : proto + ':') + 'v6';
       } else {
         var octets = addr.split('.');
         var masked = octets.length === 4 ? octets[0] + '.' + octets[1] + '.' + octets[2] + '.x' : addr;
-        entry = proto + ':' + masked + ':' + port;
+        entry = (typ === 'srflx' ? 'srflx:' : proto + ':') + masked + ':' + port;
       }
       if (!seen.has(entry)) {
         seen.add(entry);
         out.push(entry);
       }
     }
-    return out.slice(0, 3).join(',') || 'none';
+    return out.slice(0, 4).join(',') || 'none';
   }
 
   function pushState(arr, val) {
@@ -268,7 +278,12 @@
     var parsed = splitSdpCandidates(rawSdp);
     await pc.setRemoteDescription({ type: type, sdp: parsed.sdp });
     if (deferCandidates) {
-      return { added: 0, failed: 0, deferred: parsed.candidates.length };
+      return {
+        added: 0,
+        failed: 0,
+        deferred: parsed.candidates.length,
+        parsed: parsed,
+      };
     }
     var added = 0;
     var failed = 0;
@@ -287,7 +302,7 @@
     try {
       await pc.addIceCandidate(null);
     } catch (_) {}
-    return { added: added, failed: failed, deferred: 0 };
+    return { added: added, failed: failed, deferred: 0, parsed: parsed };
   }
 
   async function collectPairSummary(pc) {
@@ -455,7 +470,7 @@
       }
       var warmupStream = await acquireWarmupCamera();
       try {
-        var pc = new RTCPeerConnection({ iceServers: [] });
+        var pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
         attachPeerConnection(session, pc);
         var dc = pc.createDataChannel('mellary-sync-v1', { ordered: true });
         attachDataChannel(session, dc);
@@ -503,7 +518,11 @@
           detachPeerConnection(oldPc);
           try { oldPc.close(); } catch (_) {}
         }
-        var pc = new RTCPeerConnection({ iceServers: [] });
+        if (session.responderCandTimer) {
+          clearTimeout(session.responderCandTimer);
+          session.responderCandTimer = null;
+        }
+        var pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
         attachPeerConnection(session, pc);
         pc.ondatachannel = function (event) {
           if (session.pc !== pc) return;
@@ -511,10 +530,6 @@
             attachDataChannel(session, event.channel);
           }
         };
-        // Defer remote candidates on the responder so ICE stays in 'new'
-        // instead of starting a ~15s failure timer while the user scans the
-        // answer QR on the initiator. The initiator's first STUN check creates
-        // a prflx candidate and opens the channel immediately.
         var addResult = await applyRemoteDescriptionWithCandidates(
           pc,
           'offer',
@@ -533,6 +548,34 @@
         if (!pc.localDescription || !pc.localDescription.sdp) {
           throw new Error('answer_sdp_missing');
         }
+        // Wait 3s so fast LAN scans connect immediately via prflx, then add
+        // offer candidates so the responder also punches NAT/firewall pinholes
+        // for srflx/strict mobile networks.
+        var deferredParsed = addResult.parsed;
+        session.responderCandTimer = setTimeout(async function () {
+          session.responderCandTimer = null;
+          if (!sessions.has(session.id) || session.pc !== pc || session.openEmitted) {
+            return;
+          }
+          var added = 0;
+          var failed = 0;
+          for (var i = 0; i < deferredParsed.candidates.length; i++) {
+            if (!sessions.has(session.id) || session.pc !== pc || session.openEmitted) {
+              return;
+            }
+            try {
+              await pc.addIceCandidate({
+                candidate: deferredParsed.candidates[i],
+                sdpMid: deferredParsed.mid,
+                sdpMLineIndex: 0,
+              });
+              added++;
+            } catch (_) {
+              failed++;
+            }
+          }
+          session.addIceInfo = added + ' ok/' + failed + ' err (3s)';
+        }, 3000);
         return pc.localDescription.sdp;
       }
 
@@ -609,6 +652,10 @@
       if (session.midStatsTimer) {
         clearTimeout(session.midStatsTimer);
         session.midStatsTimer = null;
+      }
+      if (session.responderCandTimer) {
+        clearTimeout(session.responderCandTimer);
+        session.responderCandTimer = null;
       }
       var dc = session.dc;
       var pc = session.pc;
