@@ -1,4 +1,4 @@
-const SW_BUILD_VERSION = '4136daf8b946';
+const SW_BUILD_VERSION = '9e2e00a8d728';
 const IS_PROTECTED_BUILD = true;
 const CACHE_PREFIX = 'mellary-offline-';
 const LEGACY_UNLOCKED_CACHE_PREFIX = 'mellary-unlocked-';
@@ -13,8 +13,6 @@ const CORE_PRECACHE_URLS = [
   './',
   './index.html',
   './flutter_bootstrap.js',
-  './jsqr.min.js',
-  './mellary_webrtc_sync.js',
   './manifest.json',
   './sqlite3.wasm',
   './drift_worker.js',
