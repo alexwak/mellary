@@ -231,6 +231,57 @@
     }
   }
 
+  function splitSdpCandidates(sdp) {
+    var baseLines = [];
+    var candidates = [];
+    var mid = '0';
+    var lines = (sdp || '').split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      if (line.indexOf('a=mid:') === 0) {
+        var parsedMid = line.slice(6).trim();
+        if (parsedMid) mid = parsedMid;
+      }
+      if (line.indexOf('a=candidate:') === 0) {
+        candidates.push(line.slice(2));
+        continue;
+      }
+      if (line === 'a=end-of-candidates') {
+        continue;
+      }
+      baseLines.push(line);
+    }
+    return {
+      sdp: baseLines.join('\r\n') + '\r\n',
+      candidates: candidates,
+      mid: mid,
+    };
+  }
+
+  async function applyRemoteDescriptionWithCandidates(pc, type, rawSdp) {
+    var parsed = splitSdpCandidates(rawSdp);
+    await pc.setRemoteDescription({ type: type, sdp: parsed.sdp });
+    var added = 0;
+    var failed = 0;
+    for (var i = 0; i < parsed.candidates.length; i++) {
+      try {
+        await pc.addIceCandidate({
+          candidate: parsed.candidates[i],
+          sdpMid: parsed.mid,
+          sdpMLineIndex: 0,
+        });
+        added++;
+      } catch (_) {
+        failed++;
+      }
+    }
+    try {
+      await pc.addIceCandidate(null);
+    } catch (_) {}
+    return { added: added, failed: failed };
+  }
+
   async function collectPairSummary(pc) {
     if (!pc || typeof pc.getStats !== 'function') return '';
     try {
@@ -240,14 +291,22 @@
       ]);
       if (!stats) return '';
       var best = null;
+      var pairCount = 0;
+      var lc = 0;
+      var rc = 0;
       stats.forEach(function (r) {
-        if (r.type !== 'candidate-pair') return;
-        if (!best || r.nominated || (r.requestsSent || 0) > (best.requestsSent || 0)) {
-          best = r;
+        if (r.type === 'local-candidate') lc++;
+        else if (r.type === 'remote-candidate') rc++;
+        else if (r.type === 'candidate-pair') {
+          pairCount++;
+          if (!best || r.nominated || (r.requestsSent || 0) > (best.requestsSent || 0)) {
+            best = r;
+          }
         }
       });
-      if (!best) return 'pairs:0';
-      return 'pair:' + (best.state || '?') +
+      var counts = 'lc:' + lc + ' rc:' + rc + ' p:' + pairCount;
+      if (!best) return counts;
+      return counts + ' ' + (best.state || '?') +
         ' tx:' + (best.requestsSent || 0) + '/' + (best.packetsSent || 0) +
         ' rx:' + (best.requestsReceived || 0) + '/' + (best.responsesReceived || 0);
     } catch (_) {
@@ -269,6 +328,7 @@
       '\nconn:' + connH;
     if (dtlsH) detail += '\ndtls:' + dtlsH;
     if (pairInfo) detail += '\n' + pairInfo;
+    if (session.addIceInfo) detail += '\nadd:' + session.addIceInfo;
     if (session.localSummary || session.remoteSummary) {
       detail += '\nL:' + (session.localSummary || '?') + '\nR:' + (session.remoteSummary || '?');
     }
@@ -427,7 +487,8 @@
             attachDataChannel(session, event.channel);
           }
         };
-        await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp });
+        var addResult = await applyRemoteDescriptionWithCandidates(pc, 'offer', offerSdp);
+        session.addIceInfo = addResult.added + ' ok/' + addResult.failed + ' err';
         var watcher = createIceGatheringWatcher(pc);
         try {
           var answer = await pc.createAnswer();
@@ -465,7 +526,8 @@
       var session = sessions.get(sessionId);
       if (!session || !session.pc) throw new Error('missing_session');
       session.remoteSummary = describeHostCandidates(answerSdp);
-      await session.pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
+      var addResult = await applyRemoteDescriptionWithCandidates(session.pc, 'answer', answerSdp);
+      session.addIceInfo = addResult.added + ' ok/' + addResult.failed + ' err';
     },
 
     sendChunk: function (sessionId, chunk) {
