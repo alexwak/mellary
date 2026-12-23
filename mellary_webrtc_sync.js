@@ -60,7 +60,8 @@
     };
   }
 
-  function emitOpen(session) {
+  function emitOpen(session, dc) {
+    if (dc && session.dc !== dc) return;
     if (session.openEmitted) return;
     session.openEmitted = true;
     if (session.callbacks && typeof session.callbacks.onOpen === 'function') {
@@ -68,21 +69,40 @@
     }
   }
 
+  function detachPeerConnection(pc) {
+    if (!pc) return;
+    pc.oniceconnectionstatechange = null;
+    pc.onconnectionstatechange = null;
+    pc.ondatachannel = null;
+  }
+
+  function detachDataChannel(dc) {
+    if (!dc) return;
+    dc.onopen = null;
+    dc.onmessage = null;
+    dc.onclose = null;
+    dc.onerror = null;
+  }
+
   function attachDataChannel(session, dc) {
+    if (session.dc && session.dc !== dc) {
+      detachDataChannel(session.dc);
+    }
     session.dc = dc;
     dc.binaryType = 'arraybuffer';
     dc.bufferedAmountLowThreshold = 65536;
 
     // WebKit/Safari can deliver ondatachannel when readyState is already 'open'.
     if (dc.readyState === 'open') {
-      emitOpen(session);
+      emitOpen(session, dc);
     }
 
     dc.onopen = function () {
-      emitOpen(session);
+      emitOpen(session, dc);
     };
 
     dc.onmessage = function (event) {
+      if (session.dc !== dc) return;
       var data = event.data;
       if (!session.callbacks || typeof session.callbacks.onMessage !== 'function') {
         return;
@@ -91,7 +111,7 @@
         session.callbacks.onMessage(new Uint8Array(data));
       } else if (data instanceof Blob) {
         data.arrayBuffer().then(function (buf) {
-          if (session.callbacks && typeof session.callbacks.onMessage === 'function') {
+          if (session.dc === dc && session.callbacks && typeof session.callbacks.onMessage === 'function') {
             session.callbacks.onMessage(new Uint8Array(buf));
           }
         });
@@ -102,12 +122,14 @@
     };
 
     dc.onclose = function () {
+      if (session.dc !== dc) return;
       if (session.callbacks && typeof session.callbacks.onClose === 'function') {
         session.callbacks.onClose();
       }
     };
 
     dc.onerror = function (event) {
+      if (session.dc !== dc) return;
       if (session.callbacks && typeof session.callbacks.onError === 'function') {
         var msg = (event && event.error && event.error.message) || 'datachannel_error';
         session.callbacks.onError(String(msg));
@@ -203,8 +225,12 @@
   }
 
   function attachPeerConnection(session, pc) {
+    if (session.pc && session.pc !== pc) {
+      detachPeerConnection(session.pc);
+    }
     session.pc = pc;
     pc.oniceconnectionstatechange = function () {
+      if (session.pc !== pc) return;
       var state = pc.iceConnectionState;
       if (state === 'failed') {
         emitIceFailure(session, 'ice_failed');
@@ -212,7 +238,7 @@
         clearDisconnectTimer(session);
         session.disconnectTimer = setTimeout(function () {
           session.disconnectTimer = null;
-          if (!sessions.has(session.id)) return;
+          if (!sessions.has(session.id) || session.pc !== pc) return;
           if (pc.iceConnectionState === 'disconnected') {
             emitIceFailure(session, 'ice_failed');
           }
@@ -227,6 +253,7 @@
       }
     };
     pc.onconnectionstatechange = function () {
+      if (session.pc !== pc) return;
       var state = pc.connectionState;
       if (state === 'failed') {
         emitIceFailure(session, 'ice_failed');
@@ -306,15 +333,26 @@
       }
       session.remoteSummary = describeHostCandidates(offerSdp);
 
-      async function gatherAnswer(warmupStream) {
-        if (session.pc) {
-          try { session.pc.close(); } catch (_) {}
-          session.pc = null;
-          session.dc = null;
+      async function gatherAnswer() {
+        var oldDc = session.dc;
+        var oldPc = session.pc;
+        session.dc = null;
+        session.pc = null;
+        session.openEmitted = false;
+        session.iceFailureEmitted = false;
+        clearDisconnectTimer(session);
+        if (oldDc) {
+          detachDataChannel(oldDc);
+          try { oldDc.close(); } catch (_) {}
+        }
+        if (oldPc) {
+          detachPeerConnection(oldPc);
+          try { oldPc.close(); } catch (_) {}
         }
         var pc = new RTCPeerConnection({ iceServers: [] });
         attachPeerConnection(session, pc);
         pc.ondatachannel = function (event) {
+          if (session.pc !== pc) return;
           if (event && event.channel) {
             attachDataChannel(session, event.channel);
           }
@@ -334,18 +372,16 @@
         return pc.localDescription.sdp;
       }
 
-      var sdp = await gatherAnswer(null);
+      var sdp = await gatherAnswer();
       // On strict Safari/WebKit, stopping the QR scanner stream before
       // createAnswer can re-enable .local mDNS obfuscation. Retry once while
-      // briefly holding a camera track only if no real host IP was gathered.
+      // briefly holding a camera track only if no real host IP was gathered,
+      // and always return the SDP matching the active session.pc.
       if (!hasNonMdnsHostCandidate(sdp)) {
         var warmupStream = await acquireWarmupCamera();
         if (warmupStream) {
           try {
-            var retrySdp = await gatherAnswer(warmupStream);
-            if (hasNonMdnsHostCandidate(retrySdp)) {
-              sdp = retrySdp;
-            }
+            sdp = await gatherAnswer();
           } finally {
             stopMediaStream(warmupStream);
           }
@@ -400,12 +436,18 @@
       if (!session) return;
       sessions.delete(sessionId);
       clearDisconnectTimer(session);
+      var dc = session.dc;
+      var pc = session.pc;
+      session.dc = null;
+      session.pc = null;
       session.callbacks = null;
+      detachDataChannel(dc);
+      detachPeerConnection(pc);
       try {
-        if (session.dc) session.dc.close();
+        if (dc) dc.close();
       } catch (_) {}
       try {
-        if (session.pc) session.pc.close();
+        if (pc) pc.close();
       } catch (_) {}
     },
   };
