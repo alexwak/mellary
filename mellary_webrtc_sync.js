@@ -4,46 +4,68 @@
   var sessions = new Map();
   var nextSessionId = 1;
 
-  function waitForIceGathering(pc) {
-    if (pc.iceGatheringState === 'complete') {
-      return Promise.resolve();
+  // Attaches gathering listeners BEFORE setLocalDescription so early host
+  // candidates are never missed on fast devices.
+  function createIceGatheringWatcher(pc) {
+    var settled = false;
+    var postHostTimer = null;
+    var hardTimer = null;
+    var resolveFn = null;
+    var promise = new Promise(function (resolve) {
+      resolveFn = resolve;
+    });
+
+    function finish() {
+      if (settled) return;
+      settled = true;
+      if (postHostTimer) clearTimeout(postHostTimer);
+      if (hardTimer) clearTimeout(hardTimer);
+      pc.removeEventListener('icegatheringstatechange', onStateChange);
+      pc.removeEventListener('icecandidate', onCandidate);
+      resolveFn();
     }
-    return new Promise(function (resolve) {
-      var settled = false;
-      var postHostTimer = null;
-      var hardTimer = null;
 
-      function finish() {
-        if (settled) return;
-        settled = true;
-        if (postHostTimer) clearTimeout(postHostTimer);
-        if (hardTimer) clearTimeout(hardTimer);
-        pc.removeEventListener('icegatheringstatechange', onStateChange);
-        pc.removeEventListener('icecandidate', onCandidate);
-        resolve();
+    function onStateChange() {
+      if (pc.iceGatheringState === 'complete') {
+        finish();
       }
+    }
 
-      function onStateChange() {
+    function onCandidate(event) {
+      if (!event.candidate) {
+        finish();
+        return;
+      }
+      var cand = event.candidate.candidate || '';
+      if (cand.indexOf(' typ host') !== -1 && !postHostTimer) {
+        postHostTimer = setTimeout(finish, 1200);
+      }
+    }
+
+    pc.addEventListener('icegatheringstatechange', onStateChange);
+    pc.addEventListener('icecandidate', onCandidate);
+
+    return {
+      wait: function () {
         if (pc.iceGatheringState === 'complete') {
           finish();
+          return promise;
         }
-      }
+        if (!hardTimer) {
+          hardTimer = setTimeout(finish, 3000);
+        }
+        return promise;
+      },
+      dispose: finish,
+    };
+  }
 
-      function onCandidate(event) {
-        if (!event.candidate) {
-          finish();
-          return;
-        }
-        var cand = event.candidate.candidate || '';
-        if (cand.indexOf(' typ host') !== -1 && !postHostTimer) {
-          postHostTimer = setTimeout(finish, 1500);
-        }
-      }
-
-      pc.addEventListener('icegatheringstatechange', onStateChange);
-      pc.addEventListener('icecandidate', onCandidate);
-      hardTimer = setTimeout(finish, 3000);
-    });
+  function emitOpen(session) {
+    if (session.openEmitted) return;
+    session.openEmitted = true;
+    if (session.callbacks && typeof session.callbacks.onOpen === 'function') {
+      session.callbacks.onOpen();
+    }
   }
 
   function attachDataChannel(session, dc) {
@@ -51,10 +73,13 @@
     dc.binaryType = 'arraybuffer';
     dc.bufferedAmountLowThreshold = 65536;
 
+    // WebKit/Safari can deliver ondatachannel when readyState is already 'open'.
+    if (dc.readyState === 'open') {
+      emitOpen(session);
+    }
+
     dc.onopen = function () {
-      if (session.callbacks && typeof session.callbacks.onOpen === 'function') {
-        session.callbacks.onOpen();
-      }
+      emitOpen(session);
     };
 
     dc.onmessage = function (event) {
@@ -140,6 +165,22 @@
     };
   }
 
+  function peekSignalType(raw) {
+    if (typeof raw !== 'string' || raw.indexOf('MLW1:') !== 0) return null;
+    var body = raw.slice(5).trim();
+    if (!body || body.length > 16384) return null;
+    try {
+      var b64 = body.replace(/-/g, '+').replace(/_/g, '/');
+      var mod = b64.length % 4;
+      if (mod) b64 += '===='.slice(mod);
+      var parsed = JSON.parse(atob(b64));
+      if (parsed && (parsed.t === 'offer' || parsed.t === 'answer')) {
+        return parsed.t;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   window.__mellaryWebRtc = {
     createSession: function (callbacks) {
       var id = 'rtc_' + nextSessionId++;
@@ -148,6 +189,7 @@
         pc: null,
         dc: null,
         callbacks: callbacks || {},
+        openEmitted: false,
         iceFailureEmitted: false,
         disconnectTimer: null,
       });
@@ -165,9 +207,14 @@
       var dc = pc.createDataChannel('mellary-sync-v1', { ordered: true });
       attachDataChannel(session, dc);
 
-      var offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await waitForIceGathering(pc);
+      var watcher = createIceGatheringWatcher(pc);
+      try {
+        var offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await watcher.wait();
+      } finally {
+        watcher.dispose();
+      }
       if (!pc.localDescription || !pc.localDescription.sdp) {
         throw new Error('offer_sdp_missing');
       }
@@ -189,9 +236,14 @@
       };
 
       await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp });
-      var answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      await waitForIceGathering(pc);
+      var watcher = createIceGatheringWatcher(pc);
+      try {
+        var answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await watcher.wait();
+      } finally {
+        watcher.dispose();
+      }
       if (!pc.localDescription || !pc.localDescription.sdp) {
         throw new Error('answer_sdp_missing');
       }
@@ -257,6 +309,9 @@
       var opts = options || {};
       var title = opts.title || 'Scan QR';
       var cancelLabel = opts.cancelLabel || 'Cancel';
+      var defaultHint = opts.hint || 'Mellary QR';
+      var expectedType = opts.expectedType || null;
+      var wrongTypeHint = opts.wrongTypeHint || 'Wrong QR step';
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error('camera_unavailable');
@@ -265,7 +320,11 @@
       var stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
           audio: false,
         });
       } catch (err) {
@@ -279,6 +338,8 @@
       return new Promise(function (resolve) {
         var settled = false;
         var timerId = null;
+        var hintTimerId = null;
+        var scanTick = 0;
 
         var overlay = document.createElement('div');
         overlay.setAttribute('role', 'dialog');
@@ -299,9 +360,9 @@
         cancelIconBtn.innerHTML =
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
         cancelIconBtn.style.cssText =
-          'width:40px;height:40px;border-radius:999px;flex-shrink:0;' +
+          'width:44px;height:44px;border-radius:999px;flex-shrink:0;' +
           'display:flex;align-items:center;justify-content:center;' +
-          'border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.1);' +
+          'border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.1);' +
           'color:#F5F7FB;cursor:pointer;padding:0;';
 
         var titleEl = document.createElement('div');
@@ -318,7 +379,7 @@
 
         var frame = document.createElement('div');
         frame.style.cssText =
-          'position:relative;width:min(82vw,300px);aspect-ratio:1/1;border-radius:26px;' +
+          'position:relative;width:min(84vw,320px);aspect-ratio:1/1;border-radius:26px;' +
           'overflow:hidden;background:#000;border:1px solid rgba(255,255,255,0.14);';
 
         var video = document.createElement('video');
@@ -346,10 +407,11 @@
         }
 
         var hintEl = document.createElement('div');
-        hintEl.textContent = opts.hint || 'Mellary QR';
+        hintEl.textContent = defaultHint;
         hintEl.style.cssText =
-          'padding:6px 14px;border-radius:999px;font-size:12px;color:#C4CEDC;' +
-          'background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);';
+          'padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;' +
+          'color:#E2E8F2;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.14);' +
+          'text-align:center;max-width:92%;';
 
         stage.appendChild(frame);
         stage.appendChild(hintEl);
@@ -362,7 +424,7 @@
         cancelBtn.textContent = cancelLabel;
         cancelBtn.style.cssText =
           'width:100%;max-width:340px;height:48px;border-radius:18px;' +
-          'border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);' +
+          'border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.1);' +
           'color:#F5F7FB;font-size:14px;font-weight:600;cursor:pointer;';
 
         footer.appendChild(cancelBtn);
@@ -383,10 +445,41 @@
           }
         }
 
+        function showWrongTypeHint() {
+          hintEl.textContent = wrongTypeHint;
+          hintEl.style.color = '#FFD6D6';
+          hintEl.style.background = 'rgba(209, 67, 67, 0.28)';
+          hintEl.style.borderColor = 'rgba(255, 130, 130, 0.5)';
+          if (hintTimerId) clearTimeout(hintTimerId);
+          hintTimerId = setTimeout(function () {
+            hintTimerId = null;
+            hintEl.textContent = defaultHint;
+            hintEl.style.color = '#E2E8F2';
+            hintEl.style.background = 'rgba(255,255,255,0.1)';
+            hintEl.style.borderColor = 'rgba(255,255,255,0.14)';
+          }, 2200);
+        }
+
+        function handleCandidateRaw(raw) {
+          if (typeof raw !== 'string' || raw.indexOf('MLW1:') !== 0) {
+            return false;
+          }
+          if (expectedType) {
+            var actualType = peekSignalType(raw);
+            if (actualType && actualType !== expectedType) {
+              showWrongTypeHint();
+              return false;
+            }
+          }
+          cleanup(raw);
+          return true;
+        }
+
         function cleanup(result) {
           if (settled) return;
           settled = true;
           if (timerId) clearInterval(timerId);
+          if (hintTimerId) clearTimeout(hintTimerId);
           window.removeEventListener('keydown', onKeyDown);
           try {
             stream.getTracks().forEach(function (track) {
@@ -425,29 +518,44 @@
                 var barcodes = await detector.detect(video);
                 for (var i = 0; i < barcodes.length; i++) {
                   var raw = barcodes[i] && barcodes[i].rawValue;
-                  if (typeof raw === 'string' && raw.indexOf('MLW1:') === 0) {
-                    cleanup(raw);
-                    return;
-                  }
+                  if (handleCandidateRaw(raw)) return;
                 }
               } catch (_) {
                 detector = null;
               }
             }
 
-            if (typeof window.jsQR === 'function' && ctx && video.videoWidth > 0) {
-              var scale = Math.min(1, 640 / video.videoWidth);
-              var w = Math.max(1, Math.round(video.videoWidth * scale));
-              var h = Math.max(1, Math.round(video.videoHeight * scale));
-              if (canvas.width !== w) canvas.width = w;
-              if (canvas.height !== h) canvas.height = h;
-              ctx.drawImage(video, 0, 0, w, h);
-              var imageData = ctx.getImageData(0, 0, w, h);
-              var code = window.jsQR(imageData.data, w, h, {
+            if (typeof window.jsQR === 'function' && ctx && video.videoWidth > 0 && video.videoHeight > 0) {
+              var vw = video.videoWidth;
+              var vh = video.videoHeight;
+              // Alternate between a crisp center-square crop (matching the
+              // viewfinder for dense MLW1 QR codes on iOS Safari) and a full
+              // frame pass when the user holds the phone slightly further back.
+              var useCenterCrop = (scanTick++ % 2) === 0;
+              var sx = 0;
+              var sy = 0;
+              var sw = vw;
+              var sh = vh;
+              var maxDim = 1024;
+              if (useCenterCrop) {
+                var side = Math.min(vw, vh);
+                sx = Math.round((vw - side) / 2);
+                sy = Math.round((vh - side) / 2);
+                sw = side;
+                sh = side;
+                maxDim = 960;
+              }
+              var scale = Math.min(1, maxDim / Math.max(sw, sh));
+              var dw = Math.max(1, Math.round(sw * scale));
+              var dh = Math.max(1, Math.round(sh * scale));
+              if (canvas.width !== dw) canvas.width = dw;
+              if (canvas.height !== dh) canvas.height = dh;
+              ctx.drawImage(video, sx, sy, sw, sh, 0, 0, dw, dh);
+              var imageData = ctx.getImageData(0, 0, dw, dh);
+              var code = window.jsQR(imageData.data, dw, dh, {
                 inversionAttempts: 'dontInvert',
               });
-              if (code && typeof code.data === 'string' && code.data.indexOf('MLW1:') === 0) {
-                cleanup(code.data);
+              if (code && handleCandidateRaw(code.data)) {
                 return;
               }
             }
