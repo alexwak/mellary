@@ -259,9 +259,17 @@
     };
   }
 
-  async function applyRemoteDescriptionWithCandidates(pc, type, rawSdp) {
+  async function applyRemoteDescriptionWithCandidates(
+    pc,
+    type,
+    rawSdp,
+    deferCandidates,
+  ) {
     var parsed = splitSdpCandidates(rawSdp);
     await pc.setRemoteDescription({ type: type, sdp: parsed.sdp });
+    if (deferCandidates) {
+      return { added: 0, failed: 0, deferred: parsed.candidates.length };
+    }
     var added = 0;
     var failed = 0;
     for (var i = 0; i < parsed.candidates.length; i++) {
@@ -279,7 +287,7 @@
     try {
       await pc.addIceCandidate(null);
     } catch (_) {}
-    return { added: added, failed: failed };
+    return { added: added, failed: failed, deferred: 0 };
   }
 
   async function collectPairSummary(pc) {
@@ -328,6 +336,7 @@
       '\nconn:' + connH;
     if (dtlsH) detail += '\ndtls:' + dtlsH;
     if (pairInfo) detail += '\n' + pairInfo;
+    if (session.midStats) detail += '\nmid:' + session.midStats;
     if (session.addIceInfo) detail += '\nadd:' + session.addIceInfo;
     if (session.localSummary || session.remoteSummary) {
       detail += '\nL:' + (session.localSummary || '?') + '\nR:' + (session.remoteSummary || '?');
@@ -345,12 +354,27 @@
     session.iceHist = [];
     session.connHist = [];
     session.dtlsHist = [];
+    session.midStats = '';
+    if (session.midStatsTimer) {
+      clearTimeout(session.midStatsTimer);
+      session.midStatsTimer = null;
+    }
     pushState(session.iceHist, pc.iceConnectionState);
     pushState(session.connHist, pc.connectionState);
     pc.oniceconnectionstatechange = function () {
       if (session.pc !== pc) return;
       var state = pc.iceConnectionState;
       pushState(session.iceHist, state);
+      if (state === 'checking' && !session.midStatsTimer) {
+        session.midStatsTimer = setTimeout(function () {
+          if (!sessions.has(session.id) || session.pc !== pc) return;
+          collectPairSummary(pc).then(function (summary) {
+            if (sessions.has(session.id) && session.pc === pc && summary) {
+              session.midStats = summary;
+            }
+          });
+        }, 2500);
+      }
       if (state === 'failed') {
         emitIceFailure(session, 'ice_failed', 'ice');
       } else if (state === 'disconnected') {
@@ -487,8 +511,17 @@
             attachDataChannel(session, event.channel);
           }
         };
-        var addResult = await applyRemoteDescriptionWithCandidates(pc, 'offer', offerSdp);
-        session.addIceInfo = addResult.added + ' ok/' + addResult.failed + ' err';
+        // Defer remote candidates on the responder so ICE stays in 'new'
+        // instead of starting a ~15s failure timer while the user scans the
+        // answer QR on the initiator. The initiator's first STUN check creates
+        // a prflx candidate and opens the channel immediately.
+        var addResult = await applyRemoteDescriptionWithCandidates(
+          pc,
+          'offer',
+          offerSdp,
+          true,
+        );
+        session.addIceInfo = 'deferred:' + addResult.deferred;
         var watcher = createIceGatheringWatcher(pc);
         try {
           var answer = await pc.createAnswer();
@@ -526,7 +559,12 @@
       var session = sessions.get(sessionId);
       if (!session || !session.pc) throw new Error('missing_session');
       session.remoteSummary = describeHostCandidates(answerSdp);
-      var addResult = await applyRemoteDescriptionWithCandidates(session.pc, 'answer', answerSdp);
+      var addResult = await applyRemoteDescriptionWithCandidates(
+        session.pc,
+        'answer',
+        answerSdp,
+        false,
+      );
       session.addIceInfo = addResult.added + ' ok/' + addResult.failed + ' err';
     },
 
@@ -568,6 +606,10 @@
       if (!session) return;
       sessions.delete(sessionId);
       clearDisconnectTimer(session);
+      if (session.midStatsTimer) {
+        clearTimeout(session.midStatsTimer);
+        session.midStatsTimer = null;
+      }
       var dc = session.dc;
       var pc = session.pc;
       session.dc = null;
