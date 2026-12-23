@@ -1,4 +1,4 @@
-const SW_BUILD_VERSION = '0dd36140ca70';
+const SW_BUILD_VERSION = 'ee56a450bf06';
 const IS_PROTECTED_BUILD = true;
 const CACHE_PREFIX = 'mellary-offline-';
 const LEGACY_UNLOCKED_CACHE_PREFIX = 'mellary-unlocked-';
@@ -76,8 +76,47 @@ async function cleanupOldCaches(keepCacheName) {
   );
 }
 
-async function loadOfflineManifestFromCache() {
-  const cacheNames = await caches.keys();
+async function countCachedFiles(cache, files) {
+  let cachedCount = 0;
+  const batchSize = 16;
+  for (let i = 0; i < files.length; i += batchSize) {
+    const batch = files.slice(i, i + batchSize);
+    const matches = await Promise.all(
+      batch.map((file) => cache.match(file.url, { ignoreSearch: true })),
+    );
+    for (const match of matches) {
+      if (match) cachedCount++;
+    }
+  }
+  return cachedCount;
+}
+
+async function findReadyOfflineCache(variant, excludeCacheName) {
+  const cacheNames = (await caches.keys()).reverse();
+  for (const name of cacheNames) {
+    if (!name.startsWith(CACHE_PREFIX) || name === excludeCacheName) continue;
+    try {
+      const cache = await caches.open(name);
+      const cached = await cache.match(MANIFEST_URL, { ignoreSearch: true });
+      if (!cached) continue;
+      const manifest = await cached.json();
+      if (!manifest || !Array.isArray(manifest.files)) continue;
+      const files = filterFilesForVariant(manifest.files, variant);
+      if (files.length === 0) continue;
+      const cachedCount = await countCachedFiles(cache, files);
+      if (cachedCount >= files.length) {
+        return { cacheName: name, manifest, files, cachedCount };
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+async function loadOfflineManifestFromCache(variant) {
+  const ready = await findReadyOfflineCache(variant, null);
+  if (ready) return ready.manifest;
+
+  const cacheNames = (await caches.keys()).reverse();
   for (const name of cacheNames) {
     if (!name.startsWith(CACHE_PREFIX)) continue;
     const cache = await caches.open(name);
@@ -91,9 +130,9 @@ async function loadOfflineManifestFromCache() {
   return null;
 }
 
-async function loadOfflineManifest(useNetworkFirst) {
+async function loadOfflineManifest(useNetworkFirst, variant) {
   if (!useNetworkFirst) {
-    const cached = await loadOfflineManifestFromCache();
+    const cached = await loadOfflineManifestFromCache(variant);
     if (cached) return cached;
   }
 
@@ -108,8 +147,8 @@ async function loadOfflineManifest(useNetworkFirst) {
     }
   } catch (_) {}
 
-  // Offline fallback: look for a cached manifest if we ever stored one.
-  return await loadOfflineManifestFromCache();
+  // Offline fallback: prefer a complete cached manifest if we ever stored one.
+  return await loadOfflineManifestFromCache(variant);
 }
 
 function sendReply(event, payload) {
@@ -213,21 +252,16 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.endsWith('/offline-manifest.json')) {
     event.respondWith(
-      fetch(request, { cache: 'no-store' })
-        .then(async (response) => {
-          if (response.ok) {
-            try {
-              const data = await response.clone().json();
-              if (data && data.version) {
-                activeCacheName = `${CACHE_PREFIX}${data.version}`;
-                const cache = await caches.open(activeCacheName);
-                cache.put(MANIFEST_URL, response.clone()).catch(() => {});
-              }
-            } catch (_) {}
-          }
-          return response;
-        })
-        .catch(() => caches.match(request, { ignoreSearch: true })),
+      fetch(request, { cache: 'no-store' }).catch(async () => {
+        const cachedManifest = await loadOfflineManifestFromCache(null);
+        if (cachedManifest) {
+          return new Response(JSON.stringify(cachedManifest), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          });
+        }
+        return caches.match(request, { ignoreSearch: true });
+      }),
     );
     return;
   }
@@ -593,7 +627,8 @@ function filterFilesForVariant(files, variant) {
 
 async function handleCheckCacheStatus(event) {
   try {
-    const manifest = await loadOfflineManifest(true);
+    const variant = resolveCanvasKitVariant(event.data);
+    const manifest = await loadOfflineManifest(true, variant);
     if (!manifest || !Array.isArray(manifest.files)) {
       sendReply(event, {
         type: 'CACHE_STATUS',
@@ -602,25 +637,31 @@ async function handleCheckCacheStatus(event) {
         totalCount: 0,
         totalBytes: 0,
         version: '',
+        readyVersion: '',
       });
       return;
     }
 
-    const variant = resolveCanvasKitVariant(event.data);
     const files = filterFilesForVariant(manifest.files, variant);
     const totalBytes = files.reduce((sum, file) => sum + (file.bytes || 0), 0);
 
     const cacheName = `${CACHE_PREFIX}${manifest.version}`;
-    const cache = await caches.open(cacheName);
     let cachedCount = 0;
-    for (const file of files) {
-      const match = await cache.match(file.url, { ignoreSearch: true });
-      if (match) cachedCount++;
+    if (await caches.has(cacheName)) {
+      const cache = await caches.open(cacheName);
+      cachedCount = await countCachedFiles(cache, files);
     }
     const isReady = files.length > 0 && cachedCount >= files.length;
+    let readyVersion = '';
     if (isReady) {
+      readyVersion = manifest.version || '';
       activeCacheName = cacheName;
       cleanupOldCaches(cacheName).catch(() => {});
+    } else {
+      const fallbackReady = await findReadyOfflineCache(variant, cacheName);
+      if (fallbackReady && fallbackReady.manifest) {
+        readyVersion = fallbackReady.manifest.version || '';
+      }
     }
 
     sendReply(event, {
@@ -630,6 +671,7 @@ async function handleCheckCacheStatus(event) {
       totalCount: files.length,
       totalBytes,
       version: manifest.version || '',
+      readyVersion,
     });
   } catch (error) {
     sendReply(event, {
