@@ -122,12 +122,83 @@
     }
   }
 
+  function hasNonMdnsHostCandidate(sdp) {
+    if (!sdp) return false;
+    var lines = sdp.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (line.indexOf('a=candidate:') !== 0 || line.indexOf(' typ host') === -1) {
+        continue;
+      }
+      var parts = line.split(/\s+/);
+      var addr = (parts[4] || '').toLowerCase();
+      if (!addr || addr.endsWith('.local') || addr === '0.0.0.0' || addr === '::1' || addr.indexOf('127.') === 0) {
+        continue;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  // Browsers obfuscate private LAN IPv4 addresses behind .local mDNS UUIDs
+  // until camera/mic permission has been granted, which breaks direct Wi-Fi
+  // WebRTC connections when no STUN server is used. Briefly holding a camera
+  // track while gathering host candidates unlocks real LAN IPv4 addresses
+  // completely offline with zero external servers.
+  async function acquireWarmupCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return null;
+    }
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false,
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function stopMediaStream(stream) {
+    if (!stream) return;
+    try {
+      stream.getTracks().forEach(function (track) {
+        track.stop();
+      });
+    } catch (_) {}
+  }
+
+  function describeHostCandidates(sdp) {
+    var ip4 = 0;
+    var mdns = 0;
+    var ip6 = 0;
+    if (!sdp) return 'ip4:0 mdns:0';
+    var lines = sdp.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (line.indexOf('a=candidate:') !== 0 || line.indexOf(' typ host') === -1) {
+        continue;
+      }
+      var parts = line.split(/\s+/);
+      if ((parts[2] || '').toLowerCase() !== 'udp') continue;
+      var addr = (parts[4] || '').toLowerCase();
+      if (addr.endsWith('.local')) mdns++;
+      else if (addr.indexOf(':') !== -1) ip6++;
+      else if (addr && addr.indexOf('127.') !== 0 && addr !== '0.0.0.0') ip4++;
+    }
+    return 'ip4:' + ip4 + ' mdns:' + mdns + (ip6 ? ' ip6:' + ip6 : '');
+  }
+
   function emitIceFailure(session, code) {
     clearDisconnectTimer(session);
     if (session.iceFailureEmitted) return;
     session.iceFailureEmitted = true;
+    var detail = code;
+    if (session.localSummary || session.remoteSummary) {
+      detail += ' (' + (session.localSummary || '?') + ' / ' + (session.remoteSummary || '?') + ')';
+    }
     if (session.callbacks && typeof session.callbacks.onError === 'function') {
-      session.callbacks.onError(code);
+      session.callbacks.onError(detail);
     }
   }
 
@@ -202,23 +273,29 @@
       if (typeof RTCPeerConnection === 'undefined') {
         throw new Error('webrtc_unsupported');
       }
-      var pc = new RTCPeerConnection({ iceServers: [] });
-      attachPeerConnection(session, pc);
-      var dc = pc.createDataChannel('mellary-sync-v1', { ordered: true });
-      attachDataChannel(session, dc);
-
-      var watcher = createIceGatheringWatcher(pc);
+      var warmupStream = await acquireWarmupCamera();
       try {
-        var offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        await watcher.wait();
+        var pc = new RTCPeerConnection({ iceServers: [] });
+        attachPeerConnection(session, pc);
+        var dc = pc.createDataChannel('mellary-sync-v1', { ordered: true });
+        attachDataChannel(session, dc);
+
+        var watcher = createIceGatheringWatcher(pc);
+        try {
+          var offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          await watcher.wait();
+        } finally {
+          watcher.dispose();
+        }
+        if (!pc.localDescription || !pc.localDescription.sdp) {
+          throw new Error('offer_sdp_missing');
+        }
+        session.localSummary = describeHostCandidates(pc.localDescription.sdp);
+        return pc.localDescription.sdp;
       } finally {
-        watcher.dispose();
+        stopMediaStream(warmupStream);
       }
-      if (!pc.localDescription || !pc.localDescription.sdp) {
-        throw new Error('offer_sdp_missing');
-      }
-      return pc.localDescription.sdp;
     },
 
     acceptOfferCreateAnswer: async function (sessionId, offerSdp) {
@@ -227,32 +304,61 @@
       if (typeof RTCPeerConnection === 'undefined') {
         throw new Error('webrtc_unsupported');
       }
-      var pc = new RTCPeerConnection({ iceServers: [] });
-      attachPeerConnection(session, pc);
-      pc.ondatachannel = function (event) {
-        if (event && event.channel) {
-          attachDataChannel(session, event.channel);
-        }
-      };
+      session.remoteSummary = describeHostCandidates(offerSdp);
 
-      await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp });
-      var watcher = createIceGatheringWatcher(pc);
-      try {
-        var answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        await watcher.wait();
-      } finally {
-        watcher.dispose();
+      async function gatherAnswer(warmupStream) {
+        if (session.pc) {
+          try { session.pc.close(); } catch (_) {}
+          session.pc = null;
+          session.dc = null;
+        }
+        var pc = new RTCPeerConnection({ iceServers: [] });
+        attachPeerConnection(session, pc);
+        pc.ondatachannel = function (event) {
+          if (event && event.channel) {
+            attachDataChannel(session, event.channel);
+          }
+        };
+        await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp });
+        var watcher = createIceGatheringWatcher(pc);
+        try {
+          var answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          await watcher.wait();
+        } finally {
+          watcher.dispose();
+        }
+        if (!pc.localDescription || !pc.localDescription.sdp) {
+          throw new Error('answer_sdp_missing');
+        }
+        return pc.localDescription.sdp;
       }
-      if (!pc.localDescription || !pc.localDescription.sdp) {
-        throw new Error('answer_sdp_missing');
+
+      var sdp = await gatherAnswer(null);
+      // On strict Safari/WebKit, stopping the QR scanner stream before
+      // createAnswer can re-enable .local mDNS obfuscation. Retry once while
+      // briefly holding a camera track only if no real host IP was gathered.
+      if (!hasNonMdnsHostCandidate(sdp)) {
+        var warmupStream = await acquireWarmupCamera();
+        if (warmupStream) {
+          try {
+            var retrySdp = await gatherAnswer(warmupStream);
+            if (hasNonMdnsHostCandidate(retrySdp)) {
+              sdp = retrySdp;
+            }
+          } finally {
+            stopMediaStream(warmupStream);
+          }
+        }
       }
-      return pc.localDescription.sdp;
+      session.localSummary = describeHostCandidates(sdp);
+      return sdp;
     },
 
     acceptAnswer: async function (sessionId, answerSdp) {
       var session = sessions.get(sessionId);
       if (!session || !session.pc) throw new Error('missing_session');
+      session.remoteSummary = describeHostCandidates(answerSdp);
       await session.pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
     },
 
