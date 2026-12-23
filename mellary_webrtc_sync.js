@@ -223,13 +223,52 @@
     return out.slice(0, 3).join(',') || 'none';
   }
 
-  function emitIceFailure(session, code, trigger) {
+  function pushState(arr, val) {
+    if (!val) return;
+    if (arr.length === 0 || arr[arr.length - 1] !== val) {
+      arr.push(val);
+      if (arr.length > 6) arr.shift();
+    }
+  }
+
+  async function collectPairSummary(pc) {
+    if (!pc || typeof pc.getStats !== 'function') return '';
+    try {
+      var stats = await Promise.race([
+        pc.getStats(),
+        new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 400); }),
+      ]);
+      if (!stats) return '';
+      var best = null;
+      stats.forEach(function (r) {
+        if (r.type !== 'candidate-pair') return;
+        if (!best || r.nominated || (r.requestsSent || 0) > (best.requestsSent || 0)) {
+          best = r;
+        }
+      });
+      if (!best) return 'pairs:0';
+      return 'pair:' + (best.state || '?') +
+        ' tx:' + (best.requestsSent || 0) + '/' + (best.packetsSent || 0) +
+        ' rx:' + (best.requestsReceived || 0) + '/' + (best.responsesReceived || 0);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async function emitIceFailure(session, code, trigger) {
     clearDisconnectTimer(session);
     if (session.iceFailureEmitted) return;
     session.iceFailureEmitted = true;
     var pc = session.pc;
-    var states = pc ? ' ice=' + (pc.iceConnectionState || '?') + ' conn=' + (pc.connectionState || '?') : '';
-    var detail = code + (trigger ? '[' + trigger + ']' : '') + states;
+    var pairInfo = await collectPairSummary(pc);
+    var iceH = session.iceHist && session.iceHist.length ? session.iceHist.join('>') : (pc && pc.iceConnectionState) || '?';
+    var connH = session.connHist && session.connHist.length ? session.connHist.join('>') : (pc && pc.connectionState) || '?';
+    var dtlsH = session.dtlsHist && session.dtlsHist.length ? session.dtlsHist.join('>') : '';
+    var detail = code + (trigger ? '[' + trigger + ']' : '') +
+      '\nice:' + iceH +
+      '\nconn:' + connH;
+    if (dtlsH) detail += '\ndtls:' + dtlsH;
+    if (pairInfo) detail += '\n' + pairInfo;
     if (session.localSummary || session.remoteSummary) {
       detail += '\nL:' + (session.localSummary || '?') + '\nR:' + (session.remoteSummary || '?');
     }
@@ -243,9 +282,15 @@
       detachPeerConnection(session.pc);
     }
     session.pc = pc;
+    session.iceHist = [];
+    session.connHist = [];
+    session.dtlsHist = [];
+    pushState(session.iceHist, pc.iceConnectionState);
+    pushState(session.connHist, pc.connectionState);
     pc.oniceconnectionstatechange = function () {
       if (session.pc !== pc) return;
       var state = pc.iceConnectionState;
+      pushState(session.iceHist, state);
       if (state === 'failed') {
         emitIceFailure(session, 'ice_failed', 'ice');
       } else if (state === 'disconnected') {
@@ -269,6 +314,16 @@
     pc.onconnectionstatechange = function () {
       if (session.pc !== pc) return;
       var state = pc.connectionState;
+      pushState(session.connHist, state);
+      if (pc.sctp && pc.sctp.transport && !session.dtlsBound) {
+        session.dtlsBound = true;
+        var dtls = pc.sctp.transport;
+        pushState(session.dtlsHist, dtls.state);
+        dtls.onstatechange = function () {
+          if (session.pc !== pc) return;
+          pushState(session.dtlsHist, dtls.state);
+        };
+      }
       if (state === 'failed') {
         emitIceFailure(session, 'ice_failed', 'conn');
       } else if (state === 'connected') {
@@ -352,6 +407,7 @@
         var oldPc = session.pc;
         session.dc = null;
         session.pc = null;
+        session.dtlsBound = false;
         session.openEmitted = false;
         session.iceFailureEmitted = false;
         clearDisconnectTimer(session);
