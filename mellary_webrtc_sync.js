@@ -191,10 +191,9 @@
   }
 
   function describeHostCandidates(sdp) {
-    var ip4 = 0;
-    var mdns = 0;
-    var ip6 = 0;
-    if (!sdp) return 'ip4:0 mdns:0';
+    if (!sdp) return 'none';
+    var out = [];
+    var seen = new Set();
     var lines = sdp.split(/\r?\n/);
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
@@ -202,22 +201,37 @@
         continue;
       }
       var parts = line.split(/\s+/);
-      if ((parts[2] || '').toLowerCase() !== 'udp') continue;
+      var proto = (parts[2] || '').toLowerCase();
       var addr = (parts[4] || '').toLowerCase();
-      if (addr.endsWith('.local')) mdns++;
-      else if (addr.indexOf(':') !== -1) ip6++;
-      else if (addr && addr.indexOf('127.') !== 0 && addr !== '0.0.0.0') ip4++;
+      var port = parts[5] || '?';
+      if (!addr) continue;
+      var entry;
+      if (addr.endsWith('.local')) {
+        entry = proto + ':mdns';
+      } else if (addr.indexOf(':') !== -1) {
+        entry = proto + ':v6';
+      } else {
+        var octets = addr.split('.');
+        var masked = octets.length === 4 ? octets[0] + '.' + octets[1] + '.' + octets[2] + '.x' : addr;
+        entry = proto + ':' + masked + ':' + port;
+      }
+      if (!seen.has(entry)) {
+        seen.add(entry);
+        out.push(entry);
+      }
     }
-    return 'ip4:' + ip4 + ' mdns:' + mdns + (ip6 ? ' ip6:' + ip6 : '');
+    return out.slice(0, 3).join(',') || 'none';
   }
 
-  function emitIceFailure(session, code) {
+  function emitIceFailure(session, code, trigger) {
     clearDisconnectTimer(session);
     if (session.iceFailureEmitted) return;
     session.iceFailureEmitted = true;
-    var detail = code;
+    var pc = session.pc;
+    var states = pc ? ' ice=' + (pc.iceConnectionState || '?') + ' conn=' + (pc.connectionState || '?') : '';
+    var detail = code + (trigger ? '[' + trigger + ']' : '') + states;
     if (session.localSummary || session.remoteSummary) {
-      detail += ' (' + (session.localSummary || '?') + ' / ' + (session.remoteSummary || '?') + ')';
+      detail += '\nL:' + (session.localSummary || '?') + '\nR:' + (session.remoteSummary || '?');
     }
     if (session.callbacks && typeof session.callbacks.onError === 'function') {
       session.callbacks.onError(detail);
@@ -233,14 +247,14 @@
       if (session.pc !== pc) return;
       var state = pc.iceConnectionState;
       if (state === 'failed') {
-        emitIceFailure(session, 'ice_failed');
+        emitIceFailure(session, 'ice_failed', 'ice');
       } else if (state === 'disconnected') {
         clearDisconnectTimer(session);
         session.disconnectTimer = setTimeout(function () {
           session.disconnectTimer = null;
           if (!sessions.has(session.id) || session.pc !== pc) return;
           if (pc.iceConnectionState === 'disconnected') {
-            emitIceFailure(session, 'ice_failed');
+            emitIceFailure(session, 'ice_failed', 'disc');
           }
         }, 6000);
       } else if (state === 'connected' || state === 'completed') {
@@ -256,7 +270,7 @@
       if (session.pc !== pc) return;
       var state = pc.connectionState;
       if (state === 'failed') {
-        emitIceFailure(session, 'ice_failed');
+        emitIceFailure(session, 'ice_failed', 'conn');
       } else if (state === 'connected') {
         clearDisconnectTimer(session);
       }
