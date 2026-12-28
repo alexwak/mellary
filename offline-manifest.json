@@ -1,11 +1,11 @@
 {
-  "version": "264d7d8203a6",
-  "totalBytes": 27079888,
+  "version": "d7e0d86b1a29",
+  "totalBytes": 27083674,
   "files": [
     {
       "url": "./",
       "bytes": 47705,
-      "hash": "632ea93726d56254"
+      "hash": "564262facb8284b5"
     },
     {
       "url": "./apple-touch-icon-precomposed.png",
@@ -664,12 +664,12 @@
     {
       "url": "./index.html",
       "bytes": 47705,
-      "hash": "632ea93726d56254"
+      "hash": "564262facb8284b5"
     },
     {
       "url": "./main.dart.js.enc",
-      "bytes": 6897953,
-      "hash": "3d91e47b33ef665f"
+      "bytes": 6901739,
+      "hash": "6a40dffd31b119ae"
     },
     {
       "url": "./manifest.json",
