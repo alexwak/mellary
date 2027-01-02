@@ -1,4 +1,4 @@
-const SW_BUILD_VERSION = '915129aa309d';
+const SW_BUILD_VERSION = '49ad50cbf0f1';
 const IS_PROTECTED_BUILD = true;
 const CACHE_PREFIX = 'mellary-offline-';
 const LEGACY_UNLOCKED_CACHE_PREFIX = 'mellary-unlocked-';
